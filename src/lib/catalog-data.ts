@@ -38,12 +38,14 @@ const DEFAULT_SIZE_GUIDE: SizeGuideData = {
   ],
 };
 
-export async function getFeaturedProducts(limit = 4): Promise<StoreProduct[]> {
+export async function getFeaturedProducts(
+  limit = 9
+): Promise<{ items: StoreProduct[]; hasMore: boolean }> {
   try {
     const rows = await prisma.product.findMany({
       where: { isActive: true, isFeatured: true },
       orderBy: [{ createdAt: "desc" }],
-      take: limit,
+      take: limit + 1,
       include: {
         variants: {
           orderBy: [{ color: "asc" }, { size: "asc" }],
@@ -51,19 +53,25 @@ export async function getFeaturedProducts(limit = 4): Promise<StoreProduct[]> {
       },
     });
 
-    return rows.map((p) => ({
-      id: p.id,
-      slug: p.slug,
-      name: p.name,
-      category: p.category,
-      description: p.description,
-      basePriceMmk: p.basePriceMmk,
-      imageUrls: p.imageUrls,
-      sizeGuide: (p.sizeGuide as unknown as SizeGuideData) ?? DEFAULT_SIZE_GUIDE,
-      variants: p.variants,
-    }));
+    const hasMore = rows.length > limit;
+    const sliced = hasMore ? rows.slice(0, limit) : rows;
+
+    return {
+      hasMore,
+      items: sliced.map((p) => ({
+        id: p.id,
+        slug: p.slug,
+        name: p.name,
+        category: p.category,
+        description: p.description,
+        basePriceMmk: p.basePriceMmk,
+        imageUrls: p.imageUrls,
+        sizeGuide: (p.sizeGuide as unknown as SizeGuideData) ?? DEFAULT_SIZE_GUIDE,
+        variants: p.variants,
+      })),
+    };
   } catch {
-    return [];
+    return { items: [], hasMore: false };
   }
 }
 

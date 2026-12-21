@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
 export const metadata: Metadata = {
-  title: "RAWFORM — Private Admin Portal",
+  title: "KALYAR — Private Admin Portal",
   description: "Private operations and inventory dashboard.",
   robots: {
     index: false,
@@ -15,8 +15,8 @@ export default function AdminRootLayout({ children }: { children: ReactNode }) {
     <div
       style={{
         minHeight: "100vh",
-        backgroundColor: "#0b0b0c",
-        color: "#f4f4f5",
+        backgroundColor: "var(--admin-bg)",
+        color: "var(--admin-text)",
       }}
     >
       {children}

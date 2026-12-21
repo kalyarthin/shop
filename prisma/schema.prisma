@@ -77,6 +77,7 @@ model ProductVariant {
 model Order {
   id             String           @id @default(uuid()) @db.Uuid
   orderCode      String           @unique @map("order_code")
+  customerId     String?          @map("customer_id") @db.Uuid
   customerName   String           @map("customer_name")
   customerPhone  String           @map("customer_phone")
   region         String
@@ -94,6 +95,7 @@ model Order {
   updatedAt      DateTime         @updatedAt @map("updated_at") @db.Timestamptz
   items          OrderItem[]
   statusLogs     OrderStatusLog[]
+  customer       CustomerUser?    @relation(fields: [customerId], references: [id], onDelete: SetNull)
 
   @@index([orderCode, customerPhone], map: "idx_orders_code_phone")
   @@index([status, createdAt(sort: Desc)], map: "idx_orders_status_created")
@@ -138,4 +140,19 @@ model AdminUser {
   statusLogs   OrderStatusLog[]
 
   @@map("admin_users")
+}
+
+model CustomerUser {
+  id                String   @id @default(uuid()) @db.Uuid
+  name              String
+  email             String   @unique
+  phone             String?
+  avatarUrl         String?  @map("avatar_url")
+  passwordHash      String?  @map("password_hash")
+  authProvider      String   @default("CREDENTIALS") @map("auth_provider")
+  providerAccountId String?  @map("provider_account_id")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz
+  orders            Order[]
+
+  @@map("customer_users")
 }

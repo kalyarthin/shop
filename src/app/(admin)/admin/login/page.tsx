@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -42,29 +43,32 @@ export default function AdminLoginPage() {
         alignItems: "center",
         justifyContent: "center",
         padding: "20px",
-        backgroundColor: "#0b0b0c",
+        backgroundColor: "var(--admin-bg)",
       }}
     >
       <div
         style={{
           width: "100%",
           maxWidth: "400px",
-          backgroundColor: "#141417",
-          border: "1px solid #27272a",
+          backgroundColor: "var(--admin-surface)",
+          border: "1px solid var(--admin-border)",
           borderRadius: "8px",
           padding: "28px",
         }}
       >
-        <p className="mono" style={{ fontSize: "11px", letterSpacing: "0.12em", color: "#a1a1aa", marginBottom: "6px" }}>
-          RAWFORM // PRIVATE PORTAL
-        </p>
-        <h1 style={{ fontSize: "22px", fontWeight: 800, color: "#fafafa", marginBottom: "20px" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}>
+          <p className="mono" style={{ fontSize: "11px", letterSpacing: "0.12em", color: "var(--admin-muted)" }}>
+            FASHION CLOTH // PRIVATE PORTAL
+          </p>
+          <ThemeToggle />
+        </div>
+        <h1 style={{ fontSize: "22px", fontWeight: 800, color: "var(--admin-text)", marginBottom: "20px" }}>
           Admin Sign In
         </h1>
 
         <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
           <div>
-            <label htmlFor="a-email" className="field-label" style={{ color: "#e4e4e7" }}>
+            <label htmlFor="a-email" className="field-label" style={{ color: "var(--admin-text)" }}>
               Admin Email
             </label>
             <input
@@ -79,16 +83,16 @@ export default function AdminLoginPage() {
                 minHeight: "44px",
                 padding: "10px 12px",
                 borderRadius: "4px",
-                border: "1px solid #3f3f46",
-                backgroundColor: "#09090b",
-                color: "#fafafa",
+                border: "1px solid var(--admin-border)",
+                backgroundColor: "var(--admin-surface-alt)",
+                color: "var(--admin-text)",
                 fontSize: "14px",
               }}
             />
           </div>
 
           <div>
-            <label htmlFor="a-pass" className="field-label" style={{ color: "#e4e4e7" }}>
+            <label htmlFor="a-pass" className="field-label" style={{ color: "var(--admin-text)" }}>
               Password
             </label>
             <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
@@ -103,9 +107,9 @@ export default function AdminLoginPage() {
                   minHeight: "44px",
                   padding: "10px 44px 10px 12px",
                   borderRadius: "4px",
-                  border: "1px solid #3f3f46",
-                  backgroundColor: "#09090b",
-                  color: "#fafafa",
+                  border: "1px solid var(--admin-border)",
+                  backgroundColor: "var(--admin-surface-alt)",
+                  color: "var(--admin-text)",
                   fontSize: "14px",
                 }}
               />
@@ -122,7 +126,7 @@ export default function AdminLoginPage() {
                   display: "inline-flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  color: "#a1a1aa",
+                  color: "var(--admin-muted)",
                   borderRadius: "4px",
                 }}
               >
@@ -154,8 +158,8 @@ export default function AdminLoginPage() {
             style={{
               minHeight: "44px",
               borderRadius: "4px",
-              backgroundColor: "#fafafa",
-              color: "#09090b",
+              backgroundColor: "var(--admin-accent)",
+              color: "#ffffff",
               fontWeight: 700,
               fontSize: "14px",
               marginTop: "4px",

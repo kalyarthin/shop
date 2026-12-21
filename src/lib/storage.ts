@@ -94,3 +94,25 @@ export async function saveProductImage(file: File): Promise<{ imageUrl: string; 
 
   return { imageUrl: `/uploads/products/${filename}`, mimeType: detectedMime };
 }
+
+export async function saveProfileAvatar(file: File): Promise<{ avatarUrl: string; mimeType: string }> {
+  if (file.size === 0 || file.size > MAX_SLIP_BYTES) {
+    throw new AppError("VALIDATION_ERROR", "Upload a JPG, PNG, or WebP photo under 5 MB", 400);
+  }
+
+  const buffer = new Uint8Array(await file.arrayBuffer());
+  const detectedMime = detectImageMimeFromMagicBytes(buffer);
+  const ext = detectedMime ? ALLOWED_EXT_BY_MIME[detectedMime] : undefined;
+
+  if (!detectedMime || !ext) {
+    throw new AppError("VALIDATION_ERROR", "Upload a JPG, PNG, or WebP photo under 5 MB", 400);
+  }
+
+  const filename = `${randomUUID()}${ext}`;
+  const dir = path.resolve(process.cwd(), "public/uploads/avatars");
+  await fs.mkdir(dir, { recursive: true });
+  const targetPath = path.join(dir, path.basename(filename));
+  await fs.writeFile(targetPath, buffer);
+
+  return { avatarUrl: `/uploads/avatars/${filename}`, mimeType: detectedMime };
+}

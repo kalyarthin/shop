@@ -1,13 +1,17 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import type { StoreProduct } from "@/lib/catalog-data";
 import { formatCategoryLabel, formatMmk } from "@/lib/format";
 import { useCart } from "./CartProvider";
+import { useCustomerAuth } from "./CustomerAuthProvider";
 import { SizeGuideModal } from "./SizeGuideModal";
 
 export function ProductDetailClient({ product }: { product: StoreProduct }) {
+  const router = useRouter();
   const { addItem } = useCart();
+  const { customer, loading: authLoading } = useCustomerAuth();
 
   const colors = useMemo(
     () => Array.from(new Set(product.variants.map((v) => v.color))),
@@ -32,6 +36,10 @@ export function ProductDetailClient({ product }: { product: StoreProduct }) {
   const displayPrice = activeVariant?.priceOverrideMmk ?? product.basePriceMmk;
 
   const handleAdd = () => {
+    if (!customer) {
+      router.push(`/login?next=${encodeURIComponent(`/products/${product.slug}`)}`);
+      return;
+    }
     if (!activeVariant) {
       setFeedback("Please select a size first.");
       return;
@@ -192,10 +200,17 @@ export function ProductDetailClient({ product }: { product: StoreProduct }) {
             type="button"
             className="btn btn-primary"
             style={{ width: "100%", marginTop: "18px" }}
+            disabled={authLoading}
             onClick={handleAdd}
           >
-            Add to Cart — {formatMmk(displayPrice)}
+            {customer ? `Add to Cart — ${formatMmk(displayPrice)}` : `Sign In to Add to Cart — ${formatMmk(displayPrice)}`}
           </button>
+
+          {!authLoading && !customer && (
+            <p style={{ fontSize: "12px", color: "var(--text-secondary)", marginTop: "8px", textAlign: "center" }}>
+              Please sign in or register an account to add items to your cart.
+            </p>
+          )}
         </div>
       </div>
 

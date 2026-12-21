@@ -30,60 +30,54 @@ const BRAND_HIGHLIGHTS = [
 ];
 
 export default async function HomePage() {
-  const featured = await getFeaturedProducts(4);
+  const { items: featured, hasMore } = await getFeaturedProducts(9);
 
   return (
-    <main className="container" style={{ paddingTop: "24px", paddingBottom: "56px" }}>
+    <main id="main-content" className="container" style={{ paddingTop: "24px", paddingBottom: "56px" }}>
       {/* Hero Section */}
-      <section
-        style={{
-          backgroundColor: "var(--hero-bg)",
-          color: "var(--hero-text)",
-          border: "1px solid var(--border-default)",
-          borderRadius: "var(--radius-md)",
-          padding: "52px 28px",
-          marginBottom: "44px",
-          display: "flex",
-          flexWrap: "wrap",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: "24px",
-        }}
-      >
-        <div style={{ maxWidth: "560px" }}>
+      <section className="hero-banner">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/images/hero-kalyar.jpg"
+          alt="KALYAR Clothing and Fashion storefront"
+          className="hero-bg-img"
+        />
+        <div className="hero-blur-layer" aria-hidden="true" />
+        <div className="hero-scrim" aria-hidden="true" />
+
+        <div className="hero-content">
           <p
             className="mono"
-            style={{ fontSize: "12px", letterSpacing: "0.12em", color: "var(--hero-muted)", marginBottom: "10px" }}
+            style={{ fontSize: "12px", letterSpacing: "0.14em", color: "#d6e4f7" }}
           >
-            DROP 01 / YANGON
+            CLOTHING &amp; FASHION
           </p>
           <h1
             style={{
-              fontSize: "clamp(28px, 4vw, 42px)",
+              fontSize: "clamp(28px, 4vw, 44px)",
               fontWeight: 800,
-              lineHeight: 1.15,
-              marginBottom: "12px",
+              lineHeight: 1.12,
             }}
           >
-            MONOCHROME ESSENTIALS
+            GOOD CLOTHES. BETTER DAYS.
           </h1>
-          <p style={{ color: "var(--hero-muted)", fontSize: "15px" }}>
-            280 GSM heavyweight combed cotton. Engineered with a relaxed unisex boxy silhouette for
-            everyday Myanmar wear.
+          <p style={{ color: "#e8eff8", fontSize: "15px", maxWidth: "460px" }}>
+            280 GSM heavyweight combed cotton &amp; timeless boutique essentials tailored for everyday
+            Myanmar wear.
           </p>
+          <Link
+            href="/shop"
+            className="btn"
+            style={{
+              backgroundColor: "#ffffff",
+              color: "#181512",
+              padding: "12px 24px",
+              marginTop: "6px",
+            }}
+          >
+            Shop the Drop
+          </Link>
         </div>
-
-        <Link
-          href="/shop"
-          className="btn"
-          style={{
-            backgroundColor: "var(--hero-btn-bg)",
-            color: "var(--hero-btn-text)",
-            padding: "12px 22px",
-          }}
-        >
-          Shop the Drop
-        </Link>
       </section>
 
       {/* Featured Drop Section */}
@@ -119,11 +113,21 @@ export default async function HomePage() {
             </p>
           </div>
         ) : (
-          <div className="product-grid">
-            {featured.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
-          </div>
+          <>
+            <div className="featured-grid">
+              {featured.map((product) => (
+                <ProductCard key={product.id} product={product} />
+              ))}
+            </div>
+
+            {hasMore && (
+              <div style={{ marginTop: "28px", textAlign: "center" }}>
+                <Link href="/shop" className="btn btn-secondary">
+                  View All Posts
+                </Link>
+              </div>
+            )}
+          </>
         )}
       </section>
 
@@ -154,7 +158,7 @@ export default async function HomePage() {
       {/* Brand Highlights */}
       <section aria-labelledby="highlights-heading">
         <h2 id="highlights-heading" className="mono" style={{ fontSize: "12px", letterSpacing: "0.1em", color: "var(--text-secondary)", marginBottom: "14px" }}>
-          WHY RAWFORM
+          WHY FASHION CLOTH?
         </h2>
 
         <div className="highlights-grid">

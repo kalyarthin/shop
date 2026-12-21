@@ -190,9 +190,9 @@ export default function AdminCreateProductPage() {
     minHeight: "42px",
     padding: "9px 12px",
     borderRadius: "4px",
-    border: "1px solid #3f3f46",
-    backgroundColor: "#09090b",
-    color: "#fafafa",
+    border: "1px solid var(--admin-border)",
+    backgroundColor: "var(--admin-surface-alt)",
+    color: "var(--admin-text)",
     fontSize: "14px",
   };
 
@@ -204,8 +204,8 @@ export default function AdminCreateProductPage() {
       <form
         onSubmit={handleSubmit}
         style={{
-          backgroundColor: "#141417",
-          border: "1px solid #27272a",
+          backgroundColor: "var(--admin-surface)",
+          border: "1px solid var(--admin-border)",
           borderRadius: "8px",
           padding: "24px",
           display: "flex",
@@ -232,7 +232,7 @@ export default function AdminCreateProductPage() {
         {/* Basic Info & Category Dropdown */}
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "14px" }}>
           <div>
-            <label htmlFor="p-name" className="field-label" style={{ color: "#e4e4e7" }}>
+            <label htmlFor="p-name" className="field-label" style={{ color: "var(--admin-text)" }}>
               Product Name
             </label>
             <input
@@ -246,7 +246,7 @@ export default function AdminCreateProductPage() {
           </div>
 
           <div>
-            <label htmlFor="p-category" className="field-label" style={{ color: "#e4e4e7" }}>
+            <label htmlFor="p-category" className="field-label" style={{ color: "var(--admin-text)" }}>
               Clothing Category
             </label>
             <select
@@ -264,7 +264,7 @@ export default function AdminCreateProductPage() {
           </div>
 
           <div>
-            <label htmlFor="p-price" className="field-label" style={{ color: "#e4e4e7" }}>
+            <label htmlFor="p-price" className="field-label" style={{ color: "var(--admin-text)" }}>
               Price (MMK)
             </label>
             <input
@@ -281,7 +281,7 @@ export default function AdminCreateProductPage() {
           </div>
 
           <div>
-            <label htmlFor="p-slug" className="field-label" style={{ color: "#e4e4e7" }}>
+            <label htmlFor="p-slug" className="field-label" style={{ color: "var(--admin-text)" }}>
               URL Slug
             </label>
             <input
@@ -302,7 +302,7 @@ export default function AdminCreateProductPage() {
         {/* Fabric, Fit & Design Details */}
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "14px" }}>
           <div>
-            <label htmlFor="p-fabric" className="field-label" style={{ color: "#e4e4e7" }}>
+            <label htmlFor="p-fabric" className="field-label" style={{ color: "var(--admin-text)" }}>
               Fabric &amp; Material
             </label>
             <input
@@ -315,7 +315,7 @@ export default function AdminCreateProductPage() {
           </div>
 
           <div>
-            <label htmlFor="p-fit" className="field-label" style={{ color: "#e4e4e7" }}>
+            <label htmlFor="p-fit" className="field-label" style={{ color: "var(--admin-text)" }}>
               Fit &amp; Silhouette
             </label>
             <input
@@ -329,7 +329,7 @@ export default function AdminCreateProductPage() {
         </div>
 
         <div>
-          <label htmlFor="p-design" className="field-label" style={{ color: "#e4e4e7" }}>
+          <label htmlFor="p-design" className="field-label" style={{ color: "var(--admin-text)" }}>
             Design &amp; Garment Details
           </label>
           <textarea
@@ -345,7 +345,7 @@ export default function AdminCreateProductPage() {
 
         {/* Product Images */}
         <div>
-          <label htmlFor="p-images" className="field-label" style={{ color: "#e4e4e7" }}>
+          <label htmlFor="p-images" className="field-label" style={{ color: "var(--admin-text)" }}>
             Product Photos (Upload File or Paste External Image URL)
           </label>
           <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: "10px" }}>
@@ -376,14 +376,14 @@ export default function AdminCreateProductPage() {
                 type="button"
                 onClick={handleAddImageUrl}
                 className="btn"
-                style={{ backgroundColor: "#27272a", color: "#fafafa", whiteSpace: "nowrap" }}
+                style={{ backgroundColor: "var(--admin-border)", color: "var(--admin-text)", whiteSpace: "nowrap" }}
               >
                 Add Image URL
               </button>
             </div>
           </div>
           {uploadingImage && (
-            <p style={{ fontSize: "12px", color: "#a1a1aa", marginTop: "6px" }}>Uploading image...</p>
+            <p style={{ fontSize: "12px", color: "var(--admin-muted)", marginTop: "6px" }}>Uploading image...</p>
           )}
           {imageUrls.length > 0 && (
             <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", marginTop: "10px" }}>
@@ -396,7 +396,7 @@ export default function AdminCreateProductPage() {
                     height: "105px",
                     borderRadius: "4px",
                     overflow: "hidden",
-                    border: "1px solid #3f3f46",
+                    border: "1px solid var(--admin-border)",
                   }}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -427,7 +427,7 @@ export default function AdminCreateProductPage() {
 
         {/* Colors */}
         <div>
-          <label htmlFor="p-color" className="field-label" style={{ color: "#e4e4e7" }}>
+          <label htmlFor="p-color" className="field-label" style={{ color: "var(--admin-text)" }}>
             Colors
           </label>
           <div style={{ display: "flex", gap: "8px", marginBottom: "10px", maxWidth: "380px" }}>
@@ -442,7 +442,7 @@ export default function AdminCreateProductPage() {
               type="button"
               onClick={handleAddColor}
               className="btn"
-              style={{ backgroundColor: "#27272a", color: "#fafafa", whiteSpace: "nowrap" }}
+              style={{ backgroundColor: "var(--admin-border)", color: "var(--admin-text)", whiteSpace: "nowrap" }}
             >
               Add Color
             </button>
@@ -457,7 +457,7 @@ export default function AdminCreateProductPage() {
                   gap: "6px",
                   padding: "4px 10px",
                   borderRadius: "999px",
-                  backgroundColor: "#27272a",
+                  backgroundColor: "var(--admin-border)",
                   fontSize: "12px",
                   fontWeight: 600,
                 }}
@@ -467,7 +467,7 @@ export default function AdminCreateProductPage() {
                   type="button"
                   onClick={() => setColors((prev) => prev.filter((item) => item !== c))}
                   aria-label={`Remove color ${c}`}
-                  style={{ color: "#a1a1aa", fontSize: "14px" }}
+                  style={{ color: "var(--admin-muted)", fontSize: "14px" }}
                 >
                   ×
                 </button>
@@ -478,7 +478,7 @@ export default function AdminCreateProductPage() {
 
         {/* Sizes & Stock */}
         <div>
-          <span className="field-label" style={{ color: "#e4e4e7" }}>
+          <span className="field-label" style={{ color: "var(--admin-text)" }}>
             Sizes &amp; Initial Stock (per color)
           </span>
           <div
@@ -500,8 +500,8 @@ export default function AdminCreateProductPage() {
                     gap: "8px",
                     padding: "8px 10px",
                     borderRadius: "4px",
-                    backgroundColor: "#09090b",
-                    border: "1px solid #27272a",
+                    backgroundColor: "var(--admin-surface-alt)",
+                    border: "1px solid var(--admin-border)",
                   }}
                 >
                   <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", fontWeight: 600 }}>
@@ -535,9 +535,9 @@ export default function AdminCreateProductPage() {
                       minHeight: "32px",
                       padding: "4px 6px",
                       borderRadius: "4px",
-                      border: "1px solid #3f3f46",
-                      backgroundColor: "#141417",
-                      color: "#fafafa",
+                      border: "1px solid var(--admin-border)",
+                      backgroundColor: "var(--admin-surface)",
+                      color: "var(--admin-text)",
                       fontSize: "13px",
                       opacity: entry.enabled ? 1 : 0.4,
                     }}
@@ -563,7 +563,7 @@ export default function AdminCreateProductPage() {
             type="submit"
             disabled={submitting || uploadingImage}
             className="btn"
-            style={{ backgroundColor: "#fafafa", color: "#09090b", minWidth: "180px" }}
+            style={{ backgroundColor: "var(--admin-accent)", color: "#ffffff", minWidth: "180px" }}
           >
             {submitting ? "Publishing..." : "Publish Clothing Post"}
           </button>
@@ -571,7 +571,7 @@ export default function AdminCreateProductPage() {
             type="button"
             onClick={() => router.push("/admin/products")}
             className="btn"
-            style={{ backgroundColor: "#18181b", color: "#e4e4e7", border: "1px solid #3f3f46" }}
+            style={{ backgroundColor: "var(--admin-surface-alt)", color: "var(--admin-text)", border: "1px solid var(--admin-border)" }}
           >
             Cancel
           </button>

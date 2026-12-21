@@ -69,7 +69,7 @@ export default function AdminOverviewPage() {
       )}
 
       {loading || !data ? (
-        <p style={{ color: "#a1a1aa", fontSize: "14px" }}>Loading dashboard...</p>
+        <p style={{ color: "var(--admin-muted)", fontSize: "14px" }}>Loading dashboard...</p>
       ) : (
         <>
           <div
@@ -89,13 +89,13 @@ export default function AdminOverviewPage() {
               <div
                 key={card.label}
                 style={{
-                  backgroundColor: "#141417",
-                  border: "1px solid #27272a",
+                  backgroundColor: "var(--admin-surface)",
+                  border: "1px solid var(--admin-border)",
                   borderRadius: "8px",
                   padding: "18px",
                 }}
               >
-                <p className="mono" style={{ fontSize: "11px", color: "#a1a1aa" }}>
+                <p className="mono" style={{ fontSize: "11px", color: "var(--admin-muted)" }}>
                   {card.label}
                 </p>
                 <p className="mono" style={{ fontSize: "22px", fontWeight: 700, marginTop: "6px" }}>
@@ -114,15 +114,15 @@ export default function AdminOverviewPage() {
           >
             <section
               style={{
-                backgroundColor: "#141417",
-                border: "1px solid #27272a",
+                backgroundColor: "var(--admin-surface)",
+                border: "1px solid var(--admin-border)",
                 borderRadius: "8px",
                 padding: "18px",
               }}
             >
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "14px" }}>
                 <h2 style={{ fontSize: "16px", fontWeight: 700 }}>Recent Orders</h2>
-                <Link href="/admin/orders" style={{ fontSize: "12px", color: "#a1a1aa", textDecoration: "underline" }}>
+                <Link href="/admin/orders" style={{ fontSize: "12px", color: "var(--admin-muted)", textDecoration: "underline" }}>
                   View Queue
                 </Link>
               </div>
@@ -140,14 +140,14 @@ export default function AdminOverviewPage() {
                         alignItems: "center",
                         fontSize: "13px",
                         paddingBottom: "8px",
-                        borderBottom: "1px solid #27272a",
+                        borderBottom: "1px solid var(--admin-border)",
                       }}
                     >
                       <div>
                         <span className="mono" style={{ fontWeight: 600 }}>
                           {o.orderCode}
                         </span>
-                        <div style={{ fontSize: "12px", color: "#a1a1aa" }}>
+                        <div style={{ fontSize: "12px", color: "var(--admin-muted)" }}>
                           {o.customerName} · {formatOrderStatusLabel(o.status)}
                         </div>
                       </div>
@@ -162,15 +162,15 @@ export default function AdminOverviewPage() {
 
             <section
               style={{
-                backgroundColor: "#141417",
-                border: "1px solid #27272a",
+                backgroundColor: "var(--admin-surface)",
+                border: "1px solid var(--admin-border)",
                 borderRadius: "8px",
                 padding: "18px",
               }}
             >
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "14px" }}>
                 <h2 style={{ fontSize: "16px", fontWeight: 700 }}>Low Stock Alerts (≤ 3)</h2>
-                <Link href="/admin/products" style={{ fontSize: "12px", color: "#a1a1aa", textDecoration: "underline" }}>
+                <Link href="/admin/products" style={{ fontSize: "12px", color: "var(--admin-muted)", textDecoration: "underline" }}>
                   Manage Stock
                 </Link>
               </div>
@@ -188,12 +188,12 @@ export default function AdminOverviewPage() {
                         alignItems: "center",
                         fontSize: "13px",
                         paddingBottom: "8px",
-                        borderBottom: "1px solid #27272a",
+                        borderBottom: "1px solid var(--admin-border)",
                       }}
                     >
                       <div>
                         <span style={{ fontWeight: 600 }}>{v.product.name}</span>
-                        <div style={{ fontSize: "12px", color: "#a1a1aa" }}>
+                        <div style={{ fontSize: "12px", color: "var(--admin-muted)" }}>
                           {v.color} / {v.size} · <span className="mono">{v.sku}</span>
                         </div>
                       </div>

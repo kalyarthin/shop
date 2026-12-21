@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import type { SizeGuideData } from "@/lib/catalog-data";
 
 export function SizeGuideModal({
@@ -12,13 +12,22 @@ export function SizeGuideModal({
   onClose: () => void;
   sizeGuide: SizeGuideData;
 }) {
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+
   useEffect(() => {
     if (!isOpen) return;
+    previousFocusRef.current = document.activeElement as HTMLElement | null;
+    closeBtnRef.current?.focus();
+
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      previousFocusRef.current?.focus();
+    };
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
@@ -55,7 +64,7 @@ export function SizeGuideModal({
       >
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px" }}>
           <h2 style={{ fontSize: "18px", fontWeight: 700 }}>Unisex Oversized Size Guide</h2>
-          <button type="button" className="btn btn-secondary" onClick={onClose}>
+          <button ref={closeBtnRef} type="button" className="btn btn-secondary" onClick={onClose}>
             Close
           </button>
         </div>

@@ -1,20 +1,28 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { useCart } from "./CartProvider";
 import { formatMmk } from "@/lib/format";
 
 export function CartDrawer() {
   const { items, isOpen, subtotalMmk, closeCart, updateQuantity, removeItem } = useCart();
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (!isOpen) return;
+    previousFocusRef.current = document.activeElement as HTMLElement | null;
+    closeBtnRef.current?.focus();
+
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") closeCart();
     };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      previousFocusRef.current?.focus();
+    };
   }, [isOpen, closeCart]);
 
   if (!isOpen) return null;
@@ -61,7 +69,7 @@ export function CartDrawer() {
             }}
           >
             <h2 style={{ fontSize: "18px", fontWeight: 700 }}>Your Cart</h2>
-            <button type="button" className="btn btn-secondary" onClick={closeCart}>
+            <button ref={closeBtnRef} type="button" className="btn btn-secondary" onClick={closeCart}>
               Close
             </button>
           </div>

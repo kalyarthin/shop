@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCart } from "@/components/CartProvider";
+import { useCustomerAuth } from "@/components/CustomerAuthProvider";
 import { formatMmk } from "@/lib/format";
 
 const DELIVERY_FEES: Record<"YANGON" | "MANDALAY" | "OTHER", number> = {
@@ -15,9 +16,17 @@ const DELIVERY_FEES: Record<"YANGON" | "MANDALAY" | "OTHER", number> = {
 export default function CheckoutPage() {
   const router = useRouter();
   const { items, subtotalMmk, clearCart } = useCart();
+  const { customer } = useCustomerAuth();
 
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
+
+  useEffect(() => {
+    if (customer) {
+      setCustomerName((prev) => prev || customer.name);
+      setCustomerPhone((prev) => prev || customer.phone || "");
+    }
+  }, [customer]);
   const [region, setRegion] = useState<"YANGON" | "MANDALAY" | "OTHER">("YANGON");
   const [township, setTownship] = useState("");
   const [streetAddress, setStreetAddress] = useState("");

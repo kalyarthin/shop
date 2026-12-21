@@ -105,8 +105,8 @@ export default function AdminCategoriesPage() {
       <form
         onSubmit={handleCreate}
         style={{
-          backgroundColor: "#141417",
-          border: "1px solid #27272a",
+          backgroundColor: "var(--admin-surface)",
+          border: "1px solid var(--admin-border)",
           borderRadius: "8px",
           padding: "18px",
           display: "flex",
@@ -128,9 +128,9 @@ export default function AdminCategoriesPage() {
             minHeight: "42px",
             padding: "8px 12px",
             borderRadius: "4px",
-            border: "1px solid #3f3f46",
-            backgroundColor: "#09090b",
-            color: "#fafafa",
+            border: "1px solid var(--admin-border)",
+            backgroundColor: "var(--admin-surface-alt)",
+            color: "var(--admin-text)",
             fontSize: "14px",
           }}
         />
@@ -138,7 +138,7 @@ export default function AdminCategoriesPage() {
           type="submit"
           disabled={submitting}
           className="btn"
-          style={{ backgroundColor: "#fafafa", color: "#09090b" }}
+          style={{ backgroundColor: "var(--admin-accent)", color: "#ffffff" }}
         >
           {submitting ? "Adding..." : "+ Add Category"}
         </button>
@@ -151,15 +151,15 @@ export default function AdminCategoriesPage() {
       )}
 
       {loading ? (
-        <p style={{ color: "#a1a1aa", fontSize: "14px" }}>Loading categories...</p>
+        <p style={{ color: "var(--admin-muted)", fontSize: "14px" }}>Loading categories...</p>
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
           {categories.map((cat) => (
             <div
               key={cat.id}
               style={{
-                backgroundColor: "#141417",
-                border: "1px solid #27272a",
+                backgroundColor: "var(--admin-surface)",
+                border: "1px solid var(--admin-border)",
                 borderRadius: "8px",
                 padding: "14px 16px",
                 display: "flex",
@@ -181,8 +181,8 @@ export default function AdminCategoriesPage() {
                         fontSize: "11px",
                         padding: "2px 6px",
                         borderRadius: "4px",
-                        backgroundColor: "#27272a",
-                        color: "#a1a1aa",
+                        backgroundColor: "var(--admin-border)",
+                        color: "var(--admin-muted)",
                       }}
                     >
                       Hidden
@@ -199,8 +199,8 @@ export default function AdminCategoriesPage() {
                   style={{
                     minHeight: "36px",
                     padding: "6px 12px",
-                    backgroundColor: "#27272a",
-                    color: "#fafafa",
+                    backgroundColor: "var(--admin-border)",
+                    color: "var(--admin-text)",
                   }}
                 >
                   {cat.isActive ? "Hide" : "Show"}

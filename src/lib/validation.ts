@@ -2,6 +2,16 @@ import { z } from "zod";
 
 export const MYANMAR_PHONE_REGEX = /^09\d{7,9}$/;
 
+export function normalizeMyanmarPhone(raw: string): string {
+  const digits = raw.replace(/[\s\-()]/g, "");
+  if (digits.startsWith("+9509")) return "09" + digits.slice(5);
+  if (digits.startsWith("+959")) return "09" + digits.slice(4);
+  if (digits.startsWith("9509")) return "09" + digits.slice(4);
+  if (digits.startsWith("959")) return "09" + digits.slice(3);
+  if (digits.startsWith("9") && digits.length >= 8 && digits.length <= 10) return "0" + digits;
+  return digits;
+}
+
 export const REGIONS = ["YANGON", "MANDALAY", "OTHER"] as const;
 export type DeliveryRegion = (typeof REGIONS)[number];
 
@@ -170,3 +180,37 @@ export const updateCategorySchema = z
   .refine((d) => d.label !== undefined || d.isActive !== undefined, {
     message: "Provide label or isActive",
   });
+
+export const customerRegisterSchema = z.object({
+  name: z.string().trim().min(2, "Name must be at least 2 characters").max(100),
+  email: z.string().trim().email("Enter a valid email address (e.g., name@gmail.com)").max(150),
+  phone: z
+    .string()
+    .trim()
+    .transform((v) => normalizeMyanmarPhone(v))
+    .pipe(
+      z
+        .string()
+        .regex(MYANMAR_PHONE_REGEX, "Enter a valid Myanmar phone (e.g., 09 791 234 567)")
+    ),
+  avatarUrl: z
+    .string()
+    .trim()
+    .refine(
+      (val) => val.startsWith("/uploads/avatars/") || /^https?:\/\/.+/i.test(val),
+      "Invalid profile photo URL"
+    )
+    .optional(),
+  password: z
+    .string()
+    .min(8, "Password must be at least 8 characters")
+    .max(128)
+    .regex(/[A-Z]/, "Password must include at least 1 uppercase letter")
+    .regex(/[a-z]/, "Password must include at least 1 lowercase letter")
+    .regex(/\d/, "Password must include at least 1 number"),
+});
+
+export const customerLoginSchema = z.object({
+  email: z.string().trim().email("Enter a valid email address"),
+  password: z.string().min(1, "Password is required").max(128),
+});

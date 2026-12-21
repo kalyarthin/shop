@@ -2,6 +2,15 @@ export function formatMmk(amount: number): string {
   return `${amount.toLocaleString("en-US")} Ks`;
 }
 
+export function formatDisplayName(name: string): string {
+  return name
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ");
+}
+
 export function formatCategoryLabel(category: string): string {
   const map: Record<string, string> = {
     TEES: "Tees",

@@ -1,6 +1,9 @@
 import { jwtVerify } from "jose";
 
 export const ADMIN_COOKIE_NAME = "shop_admin_session";
+export const JWT_ISSUER = "kalyar-shop";
+export const ADMIN_JWT_AUDIENCE = "kalyar-admin";
+export const CUSTOMER_JWT_AUDIENCE = "kalyar-customer";
 
 export interface AdminSession {
   adminId: string;
@@ -21,7 +24,11 @@ export function getAuthSecretKey(): Uint8Array {
 
 export async function verifyAdminToken(token: string): Promise<AdminSession | null> {
   try {
-    const { payload } = await jwtVerify(token, getAuthSecretKey());
+    const { payload } = await jwtVerify(token, getAuthSecretKey(), {
+      algorithms: ["HS256"],
+      issuer: JWT_ISSUER,
+      audience: ADMIN_JWT_AUDIENCE,
+    });
     if (
       typeof payload.adminId === "string" &&
       typeof payload.email === "string" &&

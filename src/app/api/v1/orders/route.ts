@@ -2,9 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { AppError, errorResponse } from "@/lib/errors";
 import { createOrderSchema } from "@/lib/validation";
 import { createOrderWithStockReservation } from "@/lib/orders";
+import { getOptionalCustomer } from "@/lib/customer-auth";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
 export async function POST(req: NextRequest) {
   try {
+    enforceRateLimit(req, "order-create", 10, 60_000);
     const idempotencyKey = req.headers.get("idempotency-key")?.trim();
     if (!idempotencyKey || idempotencyKey.length < 8 || idempotencyKey.length > 128) {
       throw new AppError(
@@ -25,8 +28,11 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const customer = await getOptionalCustomer();
+
     const { order, idempotentReplay } = await createOrderWithStockReservation({
       ...parsed.data,
+      customerId: customer?.customerId,
       idempotencyKey,
     });
 

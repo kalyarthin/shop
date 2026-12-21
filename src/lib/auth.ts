@@ -4,7 +4,9 @@ import bcrypt from "bcryptjs";
 import { AppError } from "./errors";
 import {
   ADMIN_COOKIE_NAME,
+  ADMIN_JWT_AUDIENCE,
   AdminSession,
+  JWT_ISSUER,
   getAuthSecretKey,
   verifyAdminToken,
 } from "./auth-edge";
@@ -19,6 +21,8 @@ export async function verifyPassword(plain: string, hash: string): Promise<boole
 export async function signAdminToken(session: AdminSession): Promise<string> {
   return new SignJWT({ ...session })
     .setProtectedHeader({ alg: "HS256" })
+    .setIssuer(JWT_ISSUER)
+    .setAudience(ADMIN_JWT_AUDIENCE)
     .setIssuedAt()
     .setExpirationTime("12h")
     .sign(getAuthSecretKey());

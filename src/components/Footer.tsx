@@ -12,11 +12,11 @@ export function Footer() {
     >
       <div className="container footer-grid">
         <div>
-          <p style={{ fontWeight: 800, letterSpacing: "0.14em", fontSize: "15px", marginBottom: "8px" }}>
-            RAWFORM
+          <p className="brand-wordmark" style={{ marginBottom: "8px" }}>
+            Fashion Cloth
           </p>
           <p style={{ fontSize: "13px", color: "var(--text-secondary)", maxWidth: "300px" }}>
-            Minimalist unisex streetwear designed in Yangon. Heavyweight essentials built for everyday wear.
+            Clothing &amp; Fashion designed in Yangon. Heavyweight essentials built for everyday wear.
           </p>
         </div>
 
@@ -46,7 +46,7 @@ export function Footer() {
           </p>
           <ul style={{ listStyle: "none", display: "flex", flexDirection: "column", gap: "8px", fontSize: "14px", color: "var(--text-secondary)" }}>
             <li>Yangon, Myanmar</li>
-            <li>hello@rawform.mm</li>
+            <li>hello@kalyar.mm</li>
             <li className="mono">09-790-000-111</li>
           </ul>
         </div>
@@ -66,7 +66,7 @@ export function Footer() {
           gap: "8px",
         }}
       >
-        <span>© {new Date().getFullYear()} RAWFORM. All rights reserved.</span>
+        <span>© {new Date().getFullYear()} FASHION CLOTH. All rights reserved.</span>
         <span>KBZPay · WavePay · Cash on Delivery</span>
       </div>
     </footer>

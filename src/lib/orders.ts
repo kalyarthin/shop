@@ -5,6 +5,7 @@ import { canTransitionOrderStatus, generateOrderCode } from "./order-rules";
 import { DeliveryRegion, getDeliveryFeeMmk } from "./validation";
 
 export interface CreateOrderInput {
+  customerId?: string;
   customerName: string;
   customerPhone: string;
   region: DeliveryRegion;
@@ -94,6 +95,7 @@ export async function createOrderWithStockReservation(input: CreateOrderInput) {
       const order = await tx.order.create({
         data: {
           orderCode: generateOrderCode(),
+          customerId: input.customerId ?? null,
           customerName: input.customerName,
           customerPhone: input.customerPhone,
           region: input.region,

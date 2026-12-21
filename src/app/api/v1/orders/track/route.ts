@@ -2,9 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { AppError, errorResponse } from "@/lib/errors";
 import { trackOrderSchema } from "@/lib/validation";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
 export async function POST(req: NextRequest) {
   try {
+    enforceRateLimit(req, "order-track", 15, 60_000);
     const body = await req.json();
     const parsed = trackOrderSchema.safeParse(body);
     if (!parsed.success) {

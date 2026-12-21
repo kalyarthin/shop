@@ -94,13 +94,13 @@ export default function AdminOrdersPage() {
           <div
             key={stat.label}
             style={{
-              backgroundColor: "#141417",
-              border: "1px solid #27272a",
+              backgroundColor: "var(--admin-surface)",
+              border: "1px solid var(--admin-border)",
               borderRadius: "8px",
               padding: "16px",
             }}
           >
-            <p className="mono" style={{ fontSize: "11px", color: "#a1a1aa" }}>
+            <p className="mono" style={{ fontSize: "11px", color: "var(--admin-muted)" }}>
               {stat.label}
             </p>
             <p className="mono" style={{ fontSize: "24px", fontWeight: 700, marginTop: "4px" }}>
@@ -120,9 +120,9 @@ export default function AdminOrdersPage() {
             minHeight: "42px",
             padding: "8px 12px",
             borderRadius: "4px",
-            border: "1px solid #3f3f46",
-            backgroundColor: "#141417",
-            color: "#fafafa",
+            border: "1px solid var(--admin-border)",
+            backgroundColor: "var(--admin-surface)",
+            color: "var(--admin-text)",
             fontSize: "13px",
           }}
         >
@@ -142,16 +142,16 @@ export default function AdminOrdersPage() {
       )}
 
       {loading ? (
-        <p style={{ color: "#a1a1aa", fontSize: "14px" }}>Loading orders...</p>
+        <p style={{ color: "var(--admin-muted)", fontSize: "14px" }}>Loading orders...</p>
       ) : orders.length === 0 ? (
         <div
           style={{
-            backgroundColor: "#141417",
-            border: "1px solid #27272a",
+            backgroundColor: "var(--admin-surface)",
+            border: "1px solid var(--admin-border)",
             borderRadius: "8px",
             padding: "32px",
             textAlign: "center",
-            color: "#a1a1aa",
+            color: "var(--admin-muted)",
             fontSize: "14px",
           }}
         >
@@ -163,8 +163,8 @@ export default function AdminOrdersPage() {
             <article
               key={order.id}
               style={{
-                backgroundColor: "#141417",
-                border: "1px solid #27272a",
+                backgroundColor: "var(--admin-surface)",
+                border: "1px solid var(--admin-border)",
                 borderRadius: "8px",
                 padding: "16px",
                 display: "flex",
@@ -176,7 +176,7 @@ export default function AdminOrdersPage() {
             >
               <div>
                 <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "4px" }}>
-                  <span className="mono" style={{ fontWeight: 700, color: "#fafafa" }}>
+                  <span className="mono" style={{ fontWeight: 700, color: "var(--admin-text)" }}>
                     {order.orderCode}
                   </span>
                   <span
@@ -185,14 +185,14 @@ export default function AdminOrdersPage() {
                       fontWeight: 600,
                       padding: "3px 8px",
                       borderRadius: "4px",
-                      backgroundColor: "#27272a",
-                      color: "#e4e4e7",
+                      backgroundColor: "var(--admin-border)",
+                      color: "var(--admin-text)",
                     }}
                   >
                     {formatOrderStatusLabel(order.status)}
                   </span>
                 </div>
-                <p style={{ fontSize: "13px", color: "#a1a1aa" }}>
+                <p style={{ fontSize: "13px", color: "var(--admin-muted)" }}>
                   {order.customerName} ({order.customerPhone}) · {order.township}, {order.region} ·{" "}
                   {order.paymentMethod}
                   {order.paymentRef ? ` · Ref: ${order.paymentRef}` : ""}
@@ -208,7 +208,7 @@ export default function AdminOrdersPage() {
                   <button
                     type="button"
                     className="btn"
-                    style={{ backgroundColor: "#fafafa", color: "#09090b" }}
+                    style={{ backgroundColor: "var(--admin-accent)", color: "#ffffff" }}
                     onClick={() => updateStatus(order.id, "CONFIRMED")}
                   >
                     Confirm Payment
@@ -218,7 +218,7 @@ export default function AdminOrdersPage() {
                   <button
                     type="button"
                     className="btn"
-                    style={{ backgroundColor: "#fafafa", color: "#09090b" }}
+                    style={{ backgroundColor: "var(--admin-accent)", color: "#ffffff" }}
                     onClick={() => updateStatus(order.id, "SHIPPED")}
                   >
                     Mark Shipped
@@ -228,7 +228,7 @@ export default function AdminOrdersPage() {
                   <button
                     type="button"
                     className="btn"
-                    style={{ backgroundColor: "#fafafa", color: "#09090b" }}
+                    style={{ backgroundColor: "var(--admin-accent)", color: "#ffffff" }}
                     onClick={() => updateStatus(order.id, "DELIVERED")}
                   >
                     Mark Delivered

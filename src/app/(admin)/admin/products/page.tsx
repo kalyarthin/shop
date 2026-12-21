@@ -110,16 +110,16 @@ export default function AdminProductsPage() {
       )}
 
       {loading ? (
-        <p style={{ color: "#a1a1aa", fontSize: "14px" }}>Loading products...</p>
+        <p style={{ color: "var(--admin-muted)", fontSize: "14px" }}>Loading products...</p>
       ) : products.length === 0 ? (
         <div
           style={{
-            backgroundColor: "#141417",
-            border: "1px solid #27272a",
+            backgroundColor: "var(--admin-surface)",
+            border: "1px solid var(--admin-border)",
             borderRadius: "8px",
             padding: "32px",
             textAlign: "center",
-            color: "#a1a1aa",
+            color: "var(--admin-muted)",
             fontSize: "14px",
           }}
         >
@@ -131,8 +131,8 @@ export default function AdminProductsPage() {
             <article
               key={product.id}
               style={{
-                backgroundColor: "#141417",
-                border: "1px solid #27272a",
+                backgroundColor: "var(--admin-surface)",
+                border: "1px solid var(--admin-border)",
                 borderRadius: "8px",
                 padding: "18px",
               }}
@@ -179,7 +179,7 @@ export default function AdminProductsPage() {
                       </span>
                     )}
                   </div>
-                  <p style={{ fontSize: "13px", color: "#a1a1aa" }}>
+                  <p style={{ fontSize: "13px", color: "var(--admin-muted)" }}>
                     {formatCategoryLabel(product.category)} ·{" "}
                     <span className="mono">{formatMmk(product.basePriceMmk)}</span>
                   </p>
@@ -190,8 +190,9 @@ export default function AdminProductsPage() {
                     type="button"
                     className="btn"
                     style={{
-                      backgroundColor: product.isFeatured ? "#fafafa" : "#27272a",
-                      color: product.isFeatured ? "#09090b" : "#f4f4f5",
+                      backgroundColor: product.isFeatured ? "var(--admin-accent)" : "var(--admin-surface-alt)",
+                      color: product.isFeatured ? "#ffffff" : "var(--admin-text)",
+                      border: "1px solid var(--admin-border)",
                     }}
                     onClick={() => toggleField(product.id, "isFeatured", !product.isFeatured)}
                   >
@@ -201,9 +202,9 @@ export default function AdminProductsPage() {
                     type="button"
                     className="btn"
                     style={{
-                      backgroundColor: "#18181b",
-                      color: "#e4e4e7",
-                      border: "1px solid #3f3f46",
+                      backgroundColor: "var(--admin-surface-alt)",
+                      color: "var(--admin-text)",
+                      border: "1px solid var(--admin-border)",
                     }}
                     onClick={() => toggleField(product.id, "isActive", !product.isActive)}
                   >
@@ -217,7 +218,7 @@ export default function AdminProductsPage() {
                   display: "grid",
                   gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))",
                   gap: "10px",
-                  borderTop: "1px solid #27272a",
+                  borderTop: "1px solid var(--admin-border)",
                   paddingTop: "14px",
                 }}
               >
@@ -231,8 +232,8 @@ export default function AdminProductsPage() {
                       gap: "8px",
                       padding: "8px 10px",
                       borderRadius: "4px",
-                      backgroundColor: "#09090b",
-                      border: "1px solid #27272a",
+                      backgroundColor: "var(--admin-surface-alt)",
+                      border: "1px solid var(--admin-border)",
                     }}
                   >
                     <div style={{ fontSize: "12px" }}>
@@ -262,9 +263,9 @@ export default function AdminProductsPage() {
                           minHeight: "34px",
                           padding: "4px 6px",
                           borderRadius: "4px",
-                          border: "1px solid #3f3f46",
-                          backgroundColor: "#141417",
-                          color: "#fafafa",
+                          border: "1px solid var(--admin-border)",
+                          backgroundColor: "var(--admin-surface)",
+                          color: "var(--admin-text)",
                           fontSize: "13px",
                         }}
                       />
@@ -275,8 +276,8 @@ export default function AdminProductsPage() {
                           minHeight: "34px",
                           padding: "4px 10px",
                           borderRadius: "4px",
-                          backgroundColor: "#27272a",
-                          color: "#fafafa",
+                          backgroundColor: "var(--admin-border)",
+                          color: "var(--admin-text)",
                           fontSize: "12px",
                           fontWeight: 600,
                         }}

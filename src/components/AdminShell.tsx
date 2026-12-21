@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { ThemeToggle } from "./ThemeToggle";
 
 const NAV_ITEMS = [
   { href: "/admin/overview", label: "Overview" },
@@ -56,7 +57,7 @@ export function AdminShell({
       <div className="admin-mobile-bar">
         <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
           <span className="mono" style={{ fontWeight: 700, fontSize: "14px", letterSpacing: "0.1em" }}>
-            RAWFORM
+            KALYAR
           </span>
           <span
             className="mono"
@@ -64,35 +65,38 @@ export function AdminShell({
               fontSize: "10px",
               padding: "2px 6px",
               borderRadius: "4px",
-              backgroundColor: "#18181b",
-              border: "1px solid #27272a",
-              color: "#a1a1aa",
+              backgroundColor: "var(--admin-surface)",
+              border: "1px solid var(--admin-border)",
+              color: "var(--admin-muted)",
             }}
           >
             ADMIN
           </span>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setSidebarOpen((prev) => !prev)}
-          aria-expanded={sidebarOpen}
-          aria-controls="admin-sidebar-nav"
-          aria-label="Toggle admin navigation"
-          style={{
-            minHeight: "40px",
-            minWidth: "44px",
-            padding: "6px 12px",
-            borderRadius: "4px",
-            border: "1px solid #3f3f46",
-            backgroundColor: "#18181b",
-            color: "#f4f4f5",
-            fontSize: "13px",
-            fontWeight: 600,
-          }}
-        >
-          {sidebarOpen ? "Close" : "Menu"}
-        </button>
+        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+          <ThemeToggle />
+          <button
+            type="button"
+            onClick={() => setSidebarOpen((prev) => !prev)}
+            aria-expanded={sidebarOpen}
+            aria-controls="admin-sidebar-nav"
+            aria-label="Toggle admin navigation"
+            style={{
+              minHeight: "40px",
+              minWidth: "44px",
+              padding: "6px 12px",
+              borderRadius: "4px",
+              border: "1px solid var(--admin-border)",
+              backgroundColor: "var(--admin-surface)",
+              color: "var(--admin-text)",
+              fontSize: "13px",
+              fontWeight: 600,
+            }}
+          >
+            {sidebarOpen ? "Close" : "Menu"}
+          </button>
+        </div>
       </div>
 
       {/* Mobile Backdrop */}
@@ -110,10 +114,10 @@ export function AdminShell({
         className={`admin-sidebar ${sidebarOpen ? "open" : ""} ${desktopHidden ? "collapsed" : ""}`}
       >
         <div>
-          <div style={{ padding: "0 8px 20px", borderBottom: "1px solid #27272a", marginBottom: "20px" }}>
+          <div style={{ padding: "0 8px 20px", borderBottom: "1px solid var(--admin-border)", marginBottom: "20px" }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px" }}>
               <span className="mono" style={{ fontWeight: 800, fontSize: "15px", letterSpacing: "0.12em" }}>
-                RAWFORM
+                KALYAR
               </span>
               <span
                 className="mono"
@@ -121,15 +125,15 @@ export function AdminShell({
                   fontSize: "10px",
                   padding: "2px 6px",
                   borderRadius: "4px",
-                  backgroundColor: "#18181b",
-                  border: "1px solid #27272a",
-                  color: "#a1a1aa",
+                  backgroundColor: "var(--admin-surface)",
+                  border: "1px solid var(--admin-border)",
+                  color: "var(--admin-muted)",
                 }}
               >
                 PRIVATE
               </span>
             </div>
-            <p style={{ fontSize: "12px", color: "#71717a", marginTop: "6px" }}>
+            <p style={{ fontSize: "12px", color: "var(--admin-muted)", marginTop: "6px" }}>
               Operations &amp; Inventory
             </p>
           </div>
@@ -143,8 +147,8 @@ export function AdminShell({
               minHeight: "42px",
               padding: "8px 12px",
               borderRadius: "6px",
-              backgroundColor: "#fafafa",
-              color: "#09090b",
+              backgroundColor: "var(--admin-accent)",
+              color: "#ffffff",
               fontSize: "13px",
               fontWeight: 700,
               marginBottom: "16px",
@@ -158,7 +162,7 @@ export function AdminShell({
             style={{
               fontSize: "10px",
               letterSpacing: "0.1em",
-              color: "#71717a",
+              color: "var(--admin-muted)",
               padding: "0 10px",
               marginBottom: "8px",
             }}
@@ -181,8 +185,8 @@ export function AdminShell({
                     borderRadius: "6px",
                     fontSize: "14px",
                     fontWeight: active ? 700 : 500,
-                    backgroundColor: active ? "#f4f4f5" : "transparent",
-                    color: active ? "#0b0b0c" : "#a1a1aa",
+                    backgroundColor: active ? "var(--admin-accent)" : "transparent",
+                    color: active ? "#ffffff" : "var(--admin-muted)",
                     transition: "background-color 150ms ease-out, color 150ms ease-out",
                   }}
                 >
@@ -193,7 +197,7 @@ export function AdminShell({
           </nav>
         </div>
 
-        <div style={{ borderTop: "1px solid #27272a", paddingTop: "16px" }}>
+        <div style={{ borderTop: "1px solid var(--admin-border)", paddingTop: "16px" }}>
           <button
             type="button"
             onClick={handleLogout}
@@ -203,9 +207,9 @@ export function AdminShell({
               minHeight: "42px",
               padding: "8px 12px",
               borderRadius: "6px",
-              border: "1px solid #3f3f46",
-              backgroundColor: "#18181b",
-              color: "#f4f4f5",
+              border: "1px solid var(--admin-border)",
+              backgroundColor: "var(--admin-surface)",
+              color: "var(--admin-text)",
               fontSize: "13px",
               fontWeight: 600,
               textAlign: "center",
@@ -219,38 +223,44 @@ export function AdminShell({
       {/* Main Content */}
       <main className="admin-main">
         <div style={{ maxWidth: "1040px" }}>
-          <div style={{ display: "flex", alignItems: "flex-start", gap: "14px", marginBottom: "24px" }}>
-            <button
-              type="button"
-              onClick={() => setDesktopHidden((prev) => !prev)}
-              aria-label={desktopHidden ? "Show sidebar" : "Hide sidebar"}
-              title={desktopHidden ? "Show sidebar" : "Hide sidebar"}
-              className="admin-desktop-toggle"
-              style={{
-                minHeight: "40px",
-                minWidth: "40px",
-                padding: "8px 10px",
-                borderRadius: "6px",
-                border: "1px solid #27272a",
-                backgroundColor: "#141417",
-                color: "#fafafa",
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-                flexShrink: 0,
-              }}
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <rect x="3" y="3" width="18" height="18" rx="2" />
-                <line x1="9" y1="3" x2="9" y2="21" />
-              </svg>
-            </button>
+          <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: "14px", marginBottom: "24px" }}>
+            <div style={{ display: "flex", alignItems: "flex-start", gap: "14px" }}>
+              <button
+                type="button"
+                onClick={() => setDesktopHidden((prev) => !prev)}
+                aria-label={desktopHidden ? "Show sidebar" : "Hide sidebar"}
+                title={desktopHidden ? "Show sidebar" : "Hide sidebar"}
+                className="admin-desktop-toggle"
+                style={{
+                  minHeight: "40px",
+                  minWidth: "40px",
+                  padding: "8px 10px",
+                  borderRadius: "6px",
+                  border: "1px solid var(--admin-border)",
+                  backgroundColor: "var(--admin-surface)",
+                  color: "var(--admin-text)",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  flexShrink: 0,
+                }}
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <rect x="3" y="3" width="18" height="18" rx="2" />
+                  <line x1="9" y1="3" x2="9" y2="21" />
+                </svg>
+              </button>
 
-            <div>
-              <h1 style={{ fontSize: "24px", fontWeight: 800, color: "#fafafa" }}>{title}</h1>
-              {subtitle && (
-                <p style={{ fontSize: "13px", color: "#a1a1aa", marginTop: "4px" }}>{subtitle}</p>
-              )}
+              <div>
+                <h1 style={{ fontSize: "24px", fontWeight: 800, color: "var(--admin-text)" }}>{title}</h1>
+                {subtitle && (
+                  <p style={{ fontSize: "13px", color: "var(--admin-muted)", marginTop: "4px" }}>{subtitle}</p>
+                )}
+              </div>
+            </div>
+
+            <div className="admin-desktop-toggle">
+              <ThemeToggle />
             </div>
           </div>
           {children}

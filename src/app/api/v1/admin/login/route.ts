@@ -3,9 +3,11 @@ import { prisma } from "@/lib/prisma";
 import { AppError, errorResponse } from "@/lib/errors";
 import { adminLoginSchema } from "@/lib/validation";
 import { ADMIN_COOKIE_NAME, signAdminToken, verifyPassword } from "@/lib/auth";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
 export async function POST(req: NextRequest) {
   try {
+    enforceRateLimit(req, "admin-login", 5, 60_000);
     const body = await req.json();
     const parsed = adminLoginSchema.safeParse(body);
     if (!parsed.success) {

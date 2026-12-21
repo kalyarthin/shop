@@ -3,8 +3,12 @@ import type { ReactNode } from "react";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "RAWFORM — Minimalist Unisex Streetwear",
-  description: "Single-brand minimalist unisex streetwear store in Myanmar.",
+  title: "FASHION CLOTH — Clothing & Fashion",
+  description: "Single-brand minimalist unisex clothing & fashion store in Myanmar.",
+  icons: {
+    icon: "/favicon.jpg",
+    apple: "/favicon.jpg",
+  },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

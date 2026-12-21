@@ -1,20 +1,27 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useCart } from "./CartProvider";
+import { useCustomerAuth } from "./CustomerAuthProvider";
 import { ThemeToggle } from "./ThemeToggle";
+import { formatDisplayName } from "@/lib/format";
 
 const NAV_LINKS = [
   { href: "/shop", label: "Shop" },
-  { href: "/shop?category=TEES", label: "Tees" },
-  { href: "/shop?category=HOODIES", label: "Hoodies" },
   { href: "/orders/track", label: "Track Order" },
 ];
 
 export function Header() {
   const pathname = usePathname();
   const { totalCount, openCart } = useCart();
+  const { customer, loading: authLoading, logout } = useCustomerAuth();
+  const [avatarFailed, setAvatarFailed] = useState(false);
+
+  useEffect(() => {
+    setAvatarFailed(false);
+  }, [customer?.avatarUrl]);
 
   return (
     <header
@@ -39,15 +46,26 @@ export function Header() {
       >
         <Link
           href="/"
-          className="font-display"
           style={{
-            fontWeight: 700,
-            letterSpacing: "0.18em",
-            fontSize: "16px",
-            padding: "8px 0",
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "10px",
+            padding: "6px 0",
           }}
         >
-          RAWFORM
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/favicon.jpg"
+            alt="FASHION CLOTH logo"
+            style={{
+              width: "36px",
+              height: "36px",
+              borderRadius: "6px",
+              objectFit: "cover",
+              border: "1px solid var(--border-default)",
+            }}
+          />
+          <span className="brand-wordmark">Fashion Cloth</span>
         </Link>
 
         <nav
@@ -66,6 +84,9 @@ export function Header() {
                 key={link.href}
                 href={link.href}
                 style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  minHeight: "44px",
                   padding: "8px 10px",
                   borderRadius: "var(--radius-sm)",
                   fontSize: "14px",
@@ -80,6 +101,65 @@ export function Header() {
           })}
 
           <ThemeToggle />
+
+          {!authLoading &&
+            (customer ? (
+              <div style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}>
+                {customer.avatarUrl && !avatarFailed ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={customer.avatarUrl}
+                    alt={formatDisplayName(customer.name)}
+                    referrerPolicy="no-referrer"
+                    onError={() => setAvatarFailed(true)}
+                    style={{
+                      width: "32px",
+                      height: "32px",
+                      borderRadius: "999px",
+                      objectFit: "cover",
+                      border: "1px solid var(--border-default)",
+                    }}
+                  />
+                ) : (
+                  <span
+                    aria-hidden="true"
+                    style={{
+                      width: "32px",
+                      height: "32px",
+                      borderRadius: "999px",
+                      backgroundColor: "var(--accent-primary)",
+                      color: "var(--text-inverse)",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      fontSize: "12px",
+                      fontWeight: 700,
+                    }}
+                  >
+                    {formatDisplayName(customer.name).charAt(0)}
+                  </span>
+                )}
+                <span style={{ fontSize: "13px", fontWeight: 600, paddingRight: "4px" }}>
+                  {formatDisplayName(customer.name)}
+                </span>
+                <button
+                  type="button"
+                  onClick={logout}
+                  className="btn btn-secondary"
+                  style={{ minHeight: "40px", padding: "8px 12px", fontSize: "12px" }}
+                >
+                  Sign Out
+                </button>
+              </div>
+            ) : (
+              <Link
+                href="/login"
+                className="btn btn-secondary"
+                style={{ minHeight: "40px", padding: "8px 12px", fontSize: "12px" }}
+              >
+                Sign In
+              </Link>
+            ))}
 
           <button
             type="button"
