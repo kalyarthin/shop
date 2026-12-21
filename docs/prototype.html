@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RAWFORM — Minimalist Unisex Streetwear (Interactive Prototype)</title>
+  <style>
+    :root {
+      --bg-canvas: #F7F6F2;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #EFECE6;
+      --text-primary: #111111;
+      --text-secondary: #52525B;
+      --text-inverse: #FFFFFF;
+      --border-default: #E5E5E0;
+      --accent-primary: #111111;
+      --accent-hover: #27272A;
+      --status-success: #15803D;
+      --status-warning: #B45309;
+      --status-danger: #B91C1C;
+      --radius-sm: 4px;
+      --radius-md: 8px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      line-height: 1.5;
+    }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
+    button { font: inherit; cursor: pointer; border: none; background: none; }
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 2px solid var(--text-primary);
+      outline-offset: 2px;
+    }
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(247, 246, 242, 0.92); backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border-default);
+      padding: 14px 20px; display: flex; align-items: center; justify-content: space-between;
+    }
+    .brand { font-weight: 800; letter-spacing: 0.12em; font-size: 16px; }
+    nav { display: flex; gap: 16px; align-items: center; font-size: 14px; }
+    .nav-btn { padding: 8px 10px; border-radius: var(--radius-sm); color: var(--text-secondary); }
+    .nav-btn.active, .nav-btn:hover { color: var(--text-primary); background: var(--bg-subtle); }
+    .cart-pill {
+      background: var(--accent-primary); color: var(--text-inverse);
+      padding: 8px 14px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 600;
+      min-height: 40px;
+    }
+    main { max-width: 1120px; margin: 0 auto; padding: 24px 20px 80px; }
+    .hero {
+      background: var(--text-primary); color: var(--text-inverse);
+      padding: 40px 28px; border-radius: var(--radius-md); margin-bottom: 28px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 20px;
+    }
+    .hero h1 { font-size: 28px; letter-spacing: -0.02em; margin-bottom: 8px; }
+    .hero p { color: #D4D4D8; max-width: 520px; font-size: 14px; }
+    .btn-primary {
+      background: var(--accent-primary); color: var(--text-inverse);
+      padding: 12px 20px; border-radius: var(--radius-sm); font-weight: 600; font-size: 14px;
+      min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-secondary {
+      background: var(--bg-surface); color: var(--text-primary);
+      border: 1px solid var(--border-default); padding: 10px 16px; border-radius: var(--radius-sm);
+      font-weight: 500; font-size: 14px; min-height: 44px;
+    }
+    .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+    .chip {
+      padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border-default);
+      background: var(--bg-surface); font-size: 13px; min-height: 40px;
+    }
+    .chip.active { background: var(--accent-primary); color: var(--text-inverse); border-color: var(--accent-primary); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 18px; }
+    .card {
+      background: var(--bg-surface); border: 1px solid var(--border-default);
+      border-radius: var(--radius-md); overflow: hidden; display: flex; flex-direction: column;
+      transition: transform 150ms ease-out;
+    }
+    .card:hover { transform: translateY(-2px); }
+    .thumb {
+      aspect-ratio: 4 / 5; background: var(--bg-subtle); display: flex; align-items: center;
+      justify-content: center; font-size: 13px; color: var(--text-secondary); position: relative;
+      padding: 16px; text-align: center;
+    }
+    .badge {
+      position: absolute; top: 10px; left: 10px; font-size: 11px; font-weight: 600;
+      padding: 4px 8px; border-radius: var(--radius-sm); background: var(--bg-surface);
+      border: 1px solid var(--border-default);
+    }
+    .badge.warn { color: var(--status-warning); border-color: #FCD34D; background: #FFFBEB; }
+    .badge.danger { color: var(--status-danger); border-color: #FCA5A5; background: #FEF2F2; }
+    .card-body { padding: 14px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+    .card-title { font-weight: 600; font-size: 15px; }
+    .card-price { font-size: 14px; color: var(--text-secondary); }
+    .pdp { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; background: var(--bg-surface); padding: 24px; border-radius: var(--radius-md); border: 1px solid var(--border-default); }
+    @media (max-width: 768px) { .pdp { grid-template-columns: 1fr; } }
+    .sizes { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 16px; }
+    .size-btn {
+      min-width: 48px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--border-default);
+      border-radius: var(--radius-sm); background: var(--bg-surface); font-weight: 600; font-size: 13px;
+    }
+    .size-btn.active { background: var(--accent-primary); color: var(--text-inverse); border-color: var(--accent-primary); }
+    .size-btn:disabled { opacity: 0.4; text-decoration: line-through; cursor: not-allowed; }
+    .drawer-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 40;
+      display: none; justify-content: flex-end;
+    }
+    .drawer-backdrop.open { display: flex; }
+    .drawer {
+      width: 100%; max-width: 400px; background: var(--bg-surface); height: 100%;
+      padding: 20px; display: flex; flex-direction: column; justify-content: space-between;
+      overflow-y: auto;
+    }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 50;
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--bg-surface); max-width: 480px; width: 100%; padding: 24px;
+      border-radius: var(--radius-md); border: 1px solid var(--border-default);
+    }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; }
+    th, td { border-bottom: 1px solid var(--border-default); padding: 8px; text-align: left; }
+    .form-grid { display: grid; gap: 14px; max-width: 560px; }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+    input, select {
+      width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--border-default);
+      border-radius: var(--radius-sm); font: inherit; background: var(--bg-surface);
+    }
+    .error-text { color: var(--status-danger); font-size: 12px; margin-top: 4px; }
+    .hidden { display: none !important; }
+    .notice { padding: 12px 14px; border-radius: var(--radius-sm); background: #ECFDF5; color: var(--status-success); border: 1px solid #A7F3D0; font-size: 13px; margin-bottom: 16px; }
+  </style>
+</head>
+<body>
+  <header>
+    <button class="brand" onclick="showView('catalog')">RAWFORM</button>
+    <nav>
+      <button class="nav-btn active" id="nav-catalog" onclick="showView('catalog')">Shop</button>
+      <button class="nav-btn" id="nav-track" onclick="showView('track')">Track Order</button>
+      <button class="cart-pill" onclick="toggleCart(true)">Cart (<span id="cart-count">0</span>)</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- CATALOG VIEW -->
+    <section id="view-catalog">
+      <div class="hero">
+        <div>
+          <h1>DROP 01 — MONOCHROME ESSENTIALS</h1>
+          <p>280 GSM heavyweight combed cotton. Designed for Myanmar weather with a relaxed unisex boxy silhouette.</p>
+        </div>
+        <button class="btn-secondary" onclick="filterCategory('All')">Explore Drop</button>
+      </div>
+      <div class="filters" role="tablist" aria-label="Product Categories">
+        <button class="chip active" onclick="filterCategory('All', this)">All</button>
+        <button class="chip" onclick="filterCategory('Tees', this)">Tees</button>
+        <button class="chip" onclick="filterCategory('Hoodies', this)">Hoodies</button>
+        <button class="chip" onclick="filterCategory('Bottoms', this)">Bottoms</button>
+      </div>
+      <div class="grid" id="product-grid"></div>
+    </section>
+
+    <!-- PDP VIEW -->
+    <section id="view-pdp" class="hidden">
+      <button class="btn-secondary" style="margin-bottom:16px" onclick="showView('catalog')">← Back to Shop</button>
+      <div class="pdp" id="pdp-container"></div>
+    </section>
+
+    <!-- CHECKOUT VIEW -->
+    <section id="view-checkout" class="hidden">
+      <button class="btn-secondary" style="margin-bottom:16px" onclick="showView('catalog')">← Continue Shopping</button>
+      <h2 style="margin-bottom:16px">Myanmar Guest Checkout</h2>
+      <form class="form-grid" onsubmit="submitOrder(event)" novalidate>
+        <div>
+          <label for="c-name">Full Name</label>
+          <input id="c-name" required placeholder="e.g., Kyaw Zin" />
+          <div class="error-text" id="err-name"></div>
+        </div>
+        <div>
+          <label for="c-phone">Phone Number (Myanmar)</label>
+          <input id="c-phone" required placeholder="09xxxxxxxxx" />
+          <div class="error-text" id="err-phone"></div>
+        </div>
+        <div>
+          <label for="c-region">Region / Delivery Fee</label>
+          <select id="c-region" onchange="updateCheckoutTotal()">
+            <option value="2500">Yangon (2,500 Ks)</option>
+            <option value="3500">Mandalay (3,500 Ks)</option>
+            <option value="4500">Other States/Regions (4,500 Ks)</option>
+          </select>
+        </div>
+        <div>
+          <label for="c-address">Street Address & Township</label>
+          <input id="c-address" required placeholder="No. 12, Baho Rd, Sanchaung" />
+          <div class="error-text" id="err-address"></div>
+        </div>
+        <div>
+          <label for="c-pay">Payment Method</label>
+          <select id="c-pay" onchange="togglePayFields()">
+            <option value="COD">Cash on Delivery (COD)</option>
+            <option value="KBZPay">KBZPay (QR + Receipt Upload)</option>
+            <option value="WavePay">WavePay (QR + Receipt Upload)</option>
+          </select>
+        </div>
+        <div id="digital-pay-box" class="hidden" style="padding:14px; background:var(--bg-subtle); border-radius:var(--radius-sm);">
+          <p style="font-size:13px; margin-bottom:8px;"><strong>Transfer to:</strong> 09-790-000-111 (RAWFORM Studio)</p>
+          <label for="c-slip">Upload Payment Slip (JPG/PNG/WebP ≤ 5MB)</label>
+          <input id="c-slip" type="file" accept="image/jpeg,image/png,image/webp" />
+          <div class="error-text" id="err-slip"></div>
+        </div>
+        <div style="padding:14px; background:var(--bg-surface); border:1px solid var(--border-default); border-radius:var(--radius-sm);">
+          <div class="mono" id="checkout-summary">Total: 0 Ks</div>
+        </div>
+        <button type="submit" class="btn-primary">Place Order</button>
+      </form>
+    </section>
+
+    <!-- ORDER TRACKING VIEW -->
+    <section id="view-track" class="hidden">
+      <h2 style="margin-bottom:12px">Track Your Order</h2>
+      <div class="form-grid" style="background:var(--bg-surface); padding:20px; border:1px solid var(--border-default); border-radius:var(--radius-md);">
+        <div>
+          <label for="t-code">Order Code</label>
+          <input id="t-code" placeholder="SHP-2026-0042" />
+        </div>
+        <div>
+          <label for="t-phone">Phone Number</label>
+          <input id="t-phone" placeholder="09xxxxxxxxx" />
+        </div>
+        <button class="btn-primary" onclick="lookupOrder()">Check Status</button>
+        <div id="track-result"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- CART DRAWER -->
+  <div class="drawer-backdrop" id="cart-drawer" onclick="if(event.target===this) toggleCart(false)">
+    <div class="drawer" role="dialog" aria-label="Shopping Cart">
+      <div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+          <h3>Your Cart</h3>
+          <button class="btn-secondary" onclick="toggleCart(false)">Close</button>
+        </div>
+        <div id="cart-items"></div>
+      </div>
+      <div style="border-top:1px solid var(--border-default); padding-top:16px;">
+        <div class="mono" style="margin-bottom:12px; font-weight:700;">Subtotal: <span id="cart-subtotal">0</span> Ks</div>
+        <button class="btn-primary" style="width:100%" id="checkout-btn" onclick="goCheckout()">Proceed to Checkout</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SIZE GUIDE MODAL -->
+  <div class="modal-backdrop" id="size-modal" onclick="if(event.target===this) toggleSizeGuide(false)">
+    <div class="modal" role="dialog" aria-modal="true" aria-label="Unisex Oversized Size Guide">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3>Unisex Oversized Size Guide</h3>
+        <button class="btn-secondary" onclick="toggleSizeGuide(false)">Close</button>
+      </div>
+      <p style="font-size:13px; color:var(--text-secondary); margin-top:6px;">Model is 5'9" (175 cm), 65 kg wearing Size L.</p>
+      <table>
+        <thead><tr><th>Size</th><th>Chest (in)</th><th>Length (in)</th><th>Recommended Height</th></tr></thead>
+        <tbody>
+          <tr><td>S</td><td>42"</td><td>27"</td><td>5'2" – 5'5"</td></tr>
+          <tr><td>M</td><td>44"</td><td>28"</td><td>5'5" – 5'8"</td></tr>
+          <tr><td>L</td><td>46"</td><td>29"</td><td>5'8" – 5'11"</td></tr>
+          <tr><td>XL</td><td>48"</td><td>30"</td><td>5'11"+</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const PRODUCTS = [
+      { id: 1, name: "Heavyweight Boxy Tee — Washed Black", category: "Tees", price: 38000, stock: { S: 5, M: 2, L: 4, XL: 0 } },
+      { id: 2, name: "Raw Edge Oversized Tee — Bone", category: "Tees", price: 35000, stock: { S: 3, M: 6, L: 1, XL: 2 } },
+      { id: 3, name: "420GSM Drop-Shoulder Hoodie — Charcoal", category: "Hoodies", price: 68000, stock: { S: 0, M: 2, L: 3, XL: 1 } },
+      { id: 4, name: "Relaxed Sweatpant — Ash Grey", category: "Bottoms", price: 52000, stock: { S: 4, M: 4, L: 0, XL: 2 } }
+    ];
+    let cart = [];
+    let activeProduct = null;
+    let selectedSize = null;
+    let lastOrder = null;
+
+    function fmt(n) { return n.toLocaleString("en-US"); }
+
+    function showView(name) {
+      ["catalog", "pdp", "checkout", "track"].forEach(v => {
+        document.getElementById("view-" + v).classList.toggle("hidden", v !== name);
+      });
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+      const nav = document.getElementById("nav-" + name);
+      if (nav) nav.classList.add("active");
+    }
+
+    function filterCategory(cat, btn) {
+      if (btn) {
+        document.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
+        btn.classList.add("active");
+      }
+      const list = cat === "All" ? PRODUCTS : PRODUCTS.filter(p => p.category === cat);
+      const grid = document.getElementById("product-grid");
+      grid.innerHTML = list.map(p => {
+        const totalStock = Object.values(p.stock).reduce((a, b) => a + b, 0);
+        const badge = totalStock === 0 ? `<span class="badge danger">Sold Out</span>` :
+                      totalStock <= 4 ? `<span class="badge warn">Low Stock</span>` : "";
+        return `
+          <article class="card">
+            <div class="thumb">${badge}[ ${p.category} Photo ]</div>
+            <div class="card-body">
+              <div class="card-title">${p.name}</div>
+              <div class="card-price mono">${fmt(p.price)} Ks</div>
+              <button class="btn-secondary" style="margin-top:auto" onclick="openPDP(${p.id})">Select Size</button>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function openPDP(id) {
+      activeProduct = PRODUCTS.find(p => p.id === id);
+      selectedSize = null;
+      renderPDP();
+      showView("pdp");
+    }
+
+    function renderPDP() {
+      const p = activeProduct;
+      const stockVal = selectedSize ? p.stock[selectedSize] : null;
+      const stockText = selectedSize === null ? "Select a size to check availability" :
+                        stockVal <= 3 ? `Only ${stockVal} left in ${selectedSize}` : `In Stock (${selectedSize})`;
+      document.getElementById("pdp-container").innerHTML = `
+        <div class="thumb" style="border-radius:var(--radius-sm);">[ ${p.name} ]</div>
+        <div>
+          <h2>${p.name}</h2>
+          <p class="mono" style="font-size:18px; font-weight:700; margin:8px 0;">${fmt(p.price)} Ks</p>
+          <p style="font-size:13px; color:var(--text-secondary); margin-bottom:12px;">${stockText}</p>
+          <div class="sizes">
+            ${Object.entries(p.stock).map(([sz, qty]) => `
+              <button class="size-btn ${selectedSize === sz ? "active" : ""}" ${qty === 0 ? "disabled" : ""} onclick="pickSize('${sz}')">${sz}</button>
+            `).join("")}
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button class="btn-primary" ${!selectedSize ? "disabled" : ""} onclick="addToCart()">Add to Cart</button>
+            <button class="btn-secondary" onclick="toggleSizeGuide(true)">Size Guide</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function pickSize(sz) { selectedSize = sz; renderPDP(); }
+
+    function addToCart() {
+      const max = activeProduct.stock[selectedSize];
+      const existing = cart.find(i => i.id === activeProduct.id && i.size === selectedSize);
+      if (existing) {
+        if (existing.qty >= max) return alert("Maximum available stock reached.");
+        existing.qty++;
+      } else {
+        cart.push({ id: activeProduct.id, name: activeProduct.name, size: selectedSize, price: activeProduct.price, qty: 1, max });
+      }
+      renderCart();
+      toggleCart(true);
+    }
+
+    function renderCart() {
+      document.getElementById("cart-count").textContent = cart.reduce((s, i) => s + i.qty, 0);
+      const sub = cart.reduce((s, i) => s + i.price * i.qty, 0);
+      document.getElementById("cart-subtotal").textContent = fmt(sub);
+      document.getElementById("checkout-btn").disabled = cart.length === 0;
+      document.getElementById("cart-items").innerHTML = cart.length === 0
+        ? `<p style="color:var(--text-secondary); font-size:14px;">Your cart is empty.</p>`
+        : cart.map((i, idx) => `
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--border-default);">
+            <div>
+              <div style="font-size:13px; font-weight:600;">${i.name}</div>
+              <div style="font-size:12px; color:var(--text-secondary);">Size ${i.size} · ${fmt(i.price)} Ks × ${i.qty}</div>
+            </div>
+            <button class="btn-secondary" style="min-height:36px; padding:4px 10px;" onclick="removeCart(${idx})">Remove</button>
+          </div>
+        `).join("");
+    }
+
+    function removeCart(idx) { cart.splice(idx, 1); renderCart(); }
+    function toggleCart(open) { document.getElementById("cart-drawer").classList.toggle("open", open); }
+    function toggleSizeGuide(open) { document.getElementById("size-modal").classList.toggle("open", open); }
+
+    function goCheckout() {
+      toggleCart(false);
+      updateCheckoutTotal();
+      showView("checkout");
+    }
+
+    function updateCheckoutTotal() {
+      const sub = cart.reduce((s, i) => s + i.price * i.qty, 0);
+      const del = Number(document.getElementById("c-region").value);
+      document.getElementById("checkout-summary").textContent = `Subtotal: ${fmt(sub)} Ks + Delivery: ${fmt(del)} Ks = Total: ${fmt(sub + del)} Ks`;
+    }
+
+    function togglePayFields() {
+      const pay = document.getElementById("c-pay").value;
+      document.getElementById("digital-pay-box").classList.toggle("hidden", pay === "COD");
+    }
+
+    function submitOrder(e) {
+      e.preventDefault();
+      ["err-name", "err-phone", "err-address", "err-slip"].forEach(id => document.getElementById(id).textContent = "");
+      const name = document.getElementById("c-name").value.trim();
+      const phone = document.getElementById("c-phone").value.trim();
+      const addr = document.getElementById("c-address").value.trim();
+      const pay = document.getElementById("c-pay").value;
+      const slip = document.getElementById("c-slip").files[0];
+
+      let ok = true;
+      if (!name) { document.getElementById("err-name").textContent = "Please enter your name."; ok = false; }
+      if (!/^09\d{7,9}$/.test(phone)) { document.getElementById("err-phone").textContent = "Enter a valid Myanmar phone (09xxxxxxxxx)."; ok = false; }
+      if (!addr) { document.getElementById("err-address").textContent = "Please enter your delivery address."; ok = false; }
+      if (pay !== "COD" && !slip) { document.getElementById("err-slip").textContent = "Please upload your payment receipt."; ok = false; }
+      if (!ok) return;
+
+      const code = "SHP-2026-" + Math.floor(1000 + Math.random() * 9000);
+      lastOrder = { code, phone, status: pay === "COD" ? "Confirmed (COD)" : "Pending Verification" };
+      cart = [];
+      renderCart();
+      document.getElementById("t-code").value = code;
+      document.getElementById("t-phone").value = phone;
+      showView("track");
+      document.getElementById("track-result").innerHTML = `<div class="notice">Order <strong>${code}</strong> placed! Status: <strong>${lastOrder.status}</strong></div>`;
+    }
+
+    function lookupOrder() {
+      const code = document.getElementById("t-code").value.trim();
+      const phone = document.getElementById("t-phone").value.trim();
+      const out = document.getElementById("track-result");
+      if (lastOrder && code === lastOrder.code && phone === lastOrder.phone) {
+        out.innerHTML = `<div class="notice">Order <strong>${lastOrder.code}</strong> — Status: <strong>${lastOrder.status}</strong></div>`;
+      } else {
+        out.innerHTML = `<p class="error-text">No matching order found. Please check your order code and phone number.</p>`;
+      }
+    }
+
+    window.addEventListener("keydown", e => { if (e.key === "Escape") { toggleCart(false); toggleSizeGuide(false); } });
+    filterCategory("All");
+    renderCart();
+  </script>
+</body>
+</html>

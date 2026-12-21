@@ -1,0 +1,45 @@
+# Secrets & Credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*credentials*.json
+*secret*
+
+# Dependencies
+node_modules/
+.pnp
+.pnp.*
+
+# Next.js & Build Artifacts
+.next/
+.next-admin/
+out/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+*.min.js
+*.min.css
+*.map
+
+# Logs, Caches & OS Files
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+.cache/
+.DS_Store
+Thumbs.db
+
+# Large Binary & Media Files
+*.zip
+*.tar.gz
+*.sqlite
+*.db
+*.mp4
+*.mov
