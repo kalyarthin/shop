@@ -31,12 +31,31 @@ const DEFAULT_SIZE_GUIDE: SizeGuideData = {
   unit: "inches",
   modelNote: "Model is 5'9\" (175 cm), 65 kg wearing Size L.",
   rows: [
+    { size: "XS", chest: "40", length: "26", shoulder: "19.5" },
     { size: "S", chest: "42", length: "27", shoulder: "20.5" },
     { size: "M", chest: "44", length: "28", shoulder: "21.5" },
     { size: "L", chest: "46", length: "29", shoulder: "22.5" },
     { size: "XL", chest: "48", length: "30", shoulder: "23.5" },
+    { size: "XXL", chest: "50", length: "31", shoulder: "24.5" },
   ],
 };
+
+function normalizeSizeGuide(raw: unknown): SizeGuideData {
+  if (raw && typeof raw === "object") {
+    const candidate = raw as Partial<SizeGuideData>;
+    if (Array.isArray(candidate.rows)) {
+      return {
+        unit: typeof candidate.unit === "string" ? candidate.unit : DEFAULT_SIZE_GUIDE.unit,
+        modelNote:
+          typeof candidate.modelNote === "string"
+            ? candidate.modelNote
+            : DEFAULT_SIZE_GUIDE.modelNote,
+        rows: candidate.rows,
+      };
+    }
+  }
+  return DEFAULT_SIZE_GUIDE;
+}
 
 export async function getFeaturedProducts(
   limit = 9
@@ -66,7 +85,7 @@ export async function getFeaturedProducts(
         description: p.description,
         basePriceMmk: p.basePriceMmk,
         imageUrls: p.imageUrls,
-        sizeGuide: (p.sizeGuide as unknown as SizeGuideData) ?? DEFAULT_SIZE_GUIDE,
+        sizeGuide: normalizeSizeGuide(p.sizeGuide),
         variants: p.variants,
       })),
     };
@@ -108,7 +127,7 @@ export async function getStoreProducts(category?: string, sort?: string): Promis
       description: p.description,
       basePriceMmk: p.basePriceMmk,
       imageUrls: p.imageUrls,
-      sizeGuide: (p.sizeGuide as unknown as SizeGuideData) ?? DEFAULT_SIZE_GUIDE,
+      sizeGuide: normalizeSizeGuide(p.sizeGuide),
       variants: p.variants,
     }));
   } catch {
@@ -136,7 +155,7 @@ export async function getStoreProductBySlug(slug: string): Promise<StoreProduct 
       description: p.description,
       basePriceMmk: p.basePriceMmk,
       imageUrls: p.imageUrls,
-      sizeGuide: (p.sizeGuide as unknown as SizeGuideData) ?? DEFAULT_SIZE_GUIDE,
+      sizeGuide: normalizeSizeGuide(p.sizeGuide),
       variants: p.variants,
     };
   } catch {

@@ -1,7 +1,9 @@
 import { SignJWT } from "jose";
 import { cookies } from "next/headers";
 import bcrypt from "bcryptjs";
+import type { AdminRole } from "@prisma/client";
 import { AppError } from "./errors";
+import { prisma } from "./prisma";
 import {
   ADMIN_COOKIE_NAME,
   ADMIN_JWT_AUDIENCE,
@@ -28,7 +30,18 @@ export async function signAdminToken(session: AdminSession): Promise<string> {
     .sign(getAuthSecretKey());
 }
 
-export async function requireAdmin(): Promise<AdminSession> {
+export function assertAdminRole(
+  role: AdminRole,
+  allowedRoles: readonly AdminRole[] = ["OWNER", "STAFF"]
+): void {
+  if (!allowedRoles.includes(role)) {
+    throw new AppError("FORBIDDEN", "Insufficient admin permissions", 403);
+  }
+}
+
+export async function requireAdmin(
+  allowedRoles: readonly AdminRole[] = ["OWNER", "STAFF"]
+): Promise<AdminSession> {
   const cookieStore = await cookies();
   const token = cookieStore.get(ADMIN_COOKIE_NAME)?.value;
   if (!token) {
@@ -38,5 +51,20 @@ export async function requireAdmin(): Promise<AdminSession> {
   if (!session) {
     throw new AppError("UNAUTHORIZED", "Invalid or expired admin session", 401);
   }
-  return session;
+
+  const admin = await prisma.adminUser.findUnique({
+    where: { id: session.adminId },
+    select: { id: true, email: true, role: true },
+  });
+  if (!admin) {
+    throw new AppError("UNAUTHORIZED", "Admin account not found", 401);
+  }
+
+  assertAdminRole(admin.role, allowedRoles);
+
+  return {
+    adminId: admin.id,
+    email: admin.email,
+    role: admin.role,
+  };
 }

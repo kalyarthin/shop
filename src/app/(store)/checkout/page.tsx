@@ -27,12 +27,11 @@ export default function CheckoutPage() {
       setCustomerPhone((prev) => prev || customer.phone || "");
     }
   }, [customer]);
+
   const [region, setRegion] = useState<"YANGON" | "MANDALAY" | "OTHER">("YANGON");
   const [township, setTownship] = useState("");
   const [streetAddress, setStreetAddress] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState<"COD" | "KBZPAY" | "WAVEPAY">("COD");
-  const [paymentRef, setPaymentRef] = useState("");
-  const [slipFile, setSlipFile] = useState<File | null>(null);
+  const [paymentMethod, setPaymentMethod] = useState<"COD" | "KBZPAY">("COD");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitError, setSubmitError] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -55,24 +54,6 @@ export default function CheckoutPage() {
     );
   }
 
-  const handleFileChange = (file: File | null) => {
-    setErrors((prev) => ({ ...prev, slip: "" }));
-    if (!file) {
-      setSlipFile(null);
-      return;
-    }
-    const allowed = new Set(["image/jpeg", "image/png", "image/webp"]);
-    if (!allowed.has(file.type) || file.size > 5 * 1024 * 1024) {
-      setSlipFile(null);
-      setErrors((prev) => ({
-        ...prev,
-        slip: "Upload a JPG, PNG, or WebP image under 5 MB.",
-      }));
-      return;
-    }
-    setSlipFile(file);
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitError("");
@@ -84,9 +65,6 @@ export default function CheckoutPage() {
     }
     if (township.trim().length < 2) nextErrors.township = "Enter your township.";
     if (streetAddress.trim().length < 5) nextErrors.streetAddress = "Enter your street address.";
-    if (paymentMethod !== "COD" && !slipFile && !paymentRef.trim()) {
-      nextErrors.slip = "Upload your payment receipt or enter the transaction ID.";
-    }
 
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);
@@ -97,18 +75,6 @@ export default function CheckoutPage() {
     setSubmitting(true);
 
     try {
-      let slipObjectKey: string | undefined;
-      if (paymentMethod !== "COD" && slipFile) {
-        const fd = new FormData();
-        fd.append("file", slipFile);
-        const uploadRes = await fetch("/api/v1/uploads/slip", { method: "POST", body: fd });
-        const uploadData = await uploadRes.json();
-        if (!uploadRes.ok) {
-          throw new Error(uploadData?.error?.message ?? "Failed to upload payment slip.");
-        }
-        slipObjectKey = uploadData.objectKey;
-      }
-
       const orderRes = await fetch("/api/v1/orders", {
         method: "POST",
         headers: {
@@ -122,8 +88,6 @@ export default function CheckoutPage() {
           township: township.trim(),
           streetAddress: streetAddress.trim(),
           paymentMethod,
-          paymentRef: paymentRef.trim() || undefined,
-          slipObjectKey,
           items: items.map((i) => ({ variantId: i.variantId, quantity: i.quantity })),
         }),
       });
@@ -134,9 +98,12 @@ export default function CheckoutPage() {
       }
 
       clearCart();
-      router.push(
-        `/orders/confirmation/${encodeURIComponent(orderData.order.orderCode)}?status=${encodeURIComponent(orderData.order.status)}`
-      );
+      const params = new URLSearchParams({
+        status: orderData.order.status,
+        paymentMethod: orderData.order.paymentMethod,
+        phone: customerPhone.trim(),
+      });
+      router.push(`/orders/confirmation/${encodeURIComponent(orderData.order.orderCode)}?${params.toString()}`);
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : "Something went wrong.");
     } finally {
@@ -146,10 +113,22 @@ export default function CheckoutPage() {
 
   return (
     <main className="container" style={{ paddingTop: "24px", paddingBottom: "72px" }}>
-      <Link href="/shop" style={{ fontSize: "13px", color: "var(--text-secondary)", display: "inline-block", marginBottom: "14px" }}>
+      <Link
+        href="/shop"
+        style={{
+          fontSize: "13px",
+          color: "var(--text-secondary)",
+          display: "inline-flex",
+          alignItems: "center",
+          minHeight: "40px",
+          marginBottom: "8px",
+        }}
+      >
         ← Continue Shopping
       </Link>
-      <h1 style={{ fontSize: "24px", fontWeight: 800, marginBottom: "24px" }}>Myanmar Guest Checkout</h1>
+      <h1 style={{ fontSize: "clamp(22px, 4vw, 28px)", fontWeight: 800, marginBottom: "20px" }}>
+        Myanmar Guest Checkout
+      </h1>
 
       <div className="checkout-layout">
         <form
@@ -159,7 +138,7 @@ export default function CheckoutPage() {
             backgroundColor: "var(--bg-surface)",
             border: "1px solid var(--border-default)",
             borderRadius: "var(--radius-md)",
-            padding: "24px",
+            padding: "20px",
             display: "flex",
             flexDirection: "column",
             gap: "16px",
@@ -171,8 +150,8 @@ export default function CheckoutPage() {
               style={{
                 padding: "12px",
                 borderRadius: "var(--radius-sm)",
-                backgroundColor: "#fef2f2",
-                border: "1px solid #fca5a5",
+                backgroundColor: "var(--bg-subtle)",
+                border: "1px solid var(--status-danger)",
                 color: "var(--status-danger)",
                 fontSize: "13px",
               }}
@@ -191,9 +170,14 @@ export default function CheckoutPage() {
               value={customerName}
               onChange={(e) => setCustomerName(e.target.value)}
               aria-invalid={Boolean(errors.customerName)}
+              aria-describedby={errors.customerName ? "c-name-err" : undefined}
               placeholder="e.g., Kyaw Zin"
             />
-            {errors.customerName && <p className="field-error">{errors.customerName}</p>}
+            {errors.customerName && (
+              <p id="c-name-err" className="field-error">
+                {errors.customerName}
+              </p>
+            )}
           </div>
 
           <div>
@@ -202,16 +186,23 @@ export default function CheckoutPage() {
             </label>
             <input
               id="c-phone"
+              type="tel"
+              inputMode="tel"
               className="field-input"
               value={customerPhone}
               onChange={(e) => setCustomerPhone(e.target.value)}
               aria-invalid={Boolean(errors.customerPhone)}
+              aria-describedby={errors.customerPhone ? "c-phone-err" : undefined}
               placeholder="09791234567"
             />
-            {errors.customerPhone && <p className="field-error">{errors.customerPhone}</p>}
+            {errors.customerPhone && (
+              <p id="c-phone-err" className="field-error">
+                {errors.customerPhone}
+              </p>
+            )}
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "12px" }}>
             <div>
               <label htmlFor="c-region" className="field-label">
                 Region
@@ -238,9 +229,14 @@ export default function CheckoutPage() {
                 value={township}
                 onChange={(e) => setTownship(e.target.value)}
                 aria-invalid={Boolean(errors.township)}
+                aria-describedby={errors.township ? "c-township-err" : undefined}
                 placeholder="Sanchaung"
               />
-              {errors.township && <p className="field-error">{errors.township}</p>}
+              {errors.township && (
+                <p id="c-township-err" className="field-error">
+                  {errors.township}
+                </p>
+              )}
             </div>
           </div>
 
@@ -254,78 +250,101 @@ export default function CheckoutPage() {
               value={streetAddress}
               onChange={(e) => setStreetAddress(e.target.value)}
               aria-invalid={Boolean(errors.streetAddress)}
+              aria-describedby={errors.streetAddress ? "c-address-err" : undefined}
               placeholder="No. 12, Baho Road"
             />
-            {errors.streetAddress && <p className="field-error">{errors.streetAddress}</p>}
+            {errors.streetAddress && (
+              <p id="c-address-err" className="field-error">
+                {errors.streetAddress}
+              </p>
+            )}
           </div>
 
-          <div>
-            <label htmlFor="c-pay" className="field-label">
+          {/* Accessible Radio Card Group for Payment Method */}
+          <fieldset style={{ border: "none", padding: 0, margin: 0 }}>
+            <legend className="field-label" style={{ marginBottom: "8px" }}>
               Payment Method
-            </label>
-            <select
-              id="c-pay"
-              className="field-input"
-              value={paymentMethod}
-              onChange={(e) => setPaymentMethod(e.target.value as "COD" | "KBZPAY" | "WAVEPAY")}
-            >
-              <option value="COD">Cash on Delivery (COD)</option>
-              <option value="KBZPAY">KBZPay (QR + Receipt Upload)</option>
-              <option value="WAVEPAY">WavePay (QR + Receipt Upload)</option>
-            </select>
-          </div>
+            </legend>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: "10px" }}>
+              {[
+                {
+                  value: "COD" as const,
+                  title: "Cash on Delivery (COD)",
+                  desc: "Pay cash upon delivery",
+                },
+                {
+                  value: "KBZPAY" as const,
+                  title: "KBZPay (KPay)",
+                  desc: "Pay after stock & delivery confirmation",
+                },
+              ].map((option) => {
+                const selected = paymentMethod === option.value;
+                return (
+                  <label
+                    key={option.value}
+                    style={{
+                      display: "flex",
+                      alignItems: "flex-start",
+                      gap: "10px",
+                      minHeight: "56px",
+                      padding: "12px 14px",
+                      borderRadius: "var(--radius-sm)",
+                      border: `1.5px solid ${selected ? "var(--text-primary)" : "var(--border-default)"}`,
+                      backgroundColor: selected ? "var(--bg-subtle)" : "var(--bg-surface)",
+                      cursor: "pointer",
+                    }}
+                  >
+                    <input
+                      type="radio"
+                      name="paymentMethod"
+                      value={option.value}
+                      checked={selected}
+                      onChange={() => setPaymentMethod(option.value)}
+                      style={{ marginTop: "3px", accentColor: "var(--text-primary)" }}
+                    />
+                    <span style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+                      <span style={{ fontSize: "14px", fontWeight: 700, color: "var(--text-primary)" }}>
+                        {option.title}
+                      </span>
+                      <span style={{ fontSize: "12px", color: "var(--text-secondary)" }}>
+                        {option.desc}
+                      </span>
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
 
-          {paymentMethod !== "COD" && (
+          {paymentMethod === "KBZPAY" && (
             <div
+              role="note"
               style={{
                 backgroundColor: "var(--bg-subtle)",
-                padding: "16px",
+                border: "1px solid var(--border-default)",
+                padding: "14px",
                 borderRadius: "var(--radius-sm)",
-                display: "flex",
-                flexDirection: "column",
-                gap: "12px",
+                fontSize: "13px",
+                lineHeight: 1.6,
+                color: "var(--text-primary)",
               }}
             >
-              <p style={{ fontSize: "13px" }}>
-                <strong>Transfer to {paymentMethod}:</strong>{" "}
-                <span className="mono">09-790-000-111</span> (RAWFORM Studio)
-              </p>
-
-              <div>
-                <label htmlFor="c-slip" className="field-label">
-                  Upload Payment Slip (JPG/PNG/WebP ≤ 5 MB)
-                </label>
-                <input
-                  id="c-slip"
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  className="field-input"
-                  onChange={(e) => handleFileChange(e.target.files?.[0] ?? null)}
-                />
-                {errors.slip && <p className="field-error">{errors.slip}</p>}
-              </div>
-
-              <div>
-                <label htmlFor="c-ref" className="field-label">
-                  Transaction ID / Last 6 Digits (Optional if slip uploaded)
-                </label>
-                <input
-                  id="c-ref"
-                  className="field-input"
-                  value={paymentRef}
-                  onChange={(e) => setPaymentRef(e.target.value)}
-                  placeholder="e.g., 482910"
-                />
-              </div>
+              ဆိုင်ဘက်မှ Stock နှင့် ပို့ဆောင်ခကို စစ်ဆေးအတည်ပြုပြီးပါက ငွေလွှဲရမည့် KPay နံပါတ်ကို ဤနေရာတွင် ပြသပေးပါမည်။
             </div>
           )}
 
-          <button type="submit" className="btn btn-primary" disabled={submitting} style={{ width: "100%" }}>
-            {submitting ? "Placing Order..." : `Place Order — ${formatMmk(totalMmk)}`}
+          <button
+            type="submit"
+            className="btn btn-primary"
+            disabled={submitting}
+            style={{ width: "100%", minHeight: "48px", fontSize: "15px", fontWeight: 700 }}
+          >
+            {submitting ? "Placing Order..." : `PLACE ORDER — ${formatMmk(totalMmk)}`}
           </button>
         </form>
 
         <aside
+          aria-label="Order summary"
           style={{
             backgroundColor: "var(--bg-surface)",
             border: "1px solid var(--border-default)",
@@ -334,32 +353,58 @@ export default function CheckoutPage() {
           }}
         >
           <h2 style={{ fontSize: "16px", fontWeight: 700, marginBottom: "14px" }}>Order Summary</h2>
-          <ul style={{ listStyle: "none", display: "flex", flexDirection: "column", gap: "10px", marginBottom: "16px" }}>
+          <ul
+            style={{
+              listStyle: "none",
+              display: "flex",
+              flexDirection: "column",
+              gap: "12px",
+              marginBottom: "16px",
+              padding: 0,
+            }}
+          >
             {items.map((item) => (
               <li
                 key={item.variantId}
                 style={{
                   display: "flex",
                   justifyContent: "space-between",
+                  alignItems: "flex-start",
+                  gap: "16px",
                   fontSize: "13px",
-                  paddingBottom: "10px",
+                  paddingBottom: "12px",
                   borderBottom: "1px solid var(--border-default)",
                 }}
               >
-                <span>
-                  {item.productName} ({item.color}/{item.size}) × {item.quantity}
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <p style={{ fontWeight: 600, color: "var(--text-primary)", lineHeight: 1.4 }}>
+                    {item.productName}
+                  </p>
+                  <p style={{ fontSize: "12px", color: "var(--text-secondary)", marginTop: "3px" }}>
+                    {item.color} / {item.size} &nbsp;·&nbsp; Qty {item.quantity}
+                  </p>
+                </div>
+                <span
+                  className="mono"
+                  style={{
+                    flexShrink: 0,
+                    whiteSpace: "nowrap",
+                    fontWeight: 700,
+                    color: "var(--text-primary)",
+                  }}
+                >
+                  {formatMmk(item.unitPriceMmk * item.quantity)}
                 </span>
-                <span className="mono">{formatMmk(item.unitPriceMmk * item.quantity)}</span>
               </li>
             ))}
           </ul>
 
           <div style={{ display: "flex", flexDirection: "column", gap: "8px", fontSize: "14px" }}>
-            <div style={{ display: "flex", justifyContent: "space-between" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", gap: "12px" }}>
               <span style={{ color: "var(--text-secondary)" }}>Subtotal</span>
               <span className="mono">{formatMmk(subtotalMmk)}</span>
             </div>
-            <div style={{ display: "flex", justifyContent: "space-between" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", gap: "12px" }}>
               <span style={{ color: "var(--text-secondary)" }}>Delivery ({region})</span>
               <span className="mono">{formatMmk(deliveryFee)}</span>
             </div>
@@ -367,6 +412,7 @@ export default function CheckoutPage() {
               style={{
                 display: "flex",
                 justifyContent: "space-between",
+                gap: "12px",
                 fontWeight: 700,
                 fontSize: "16px",
                 paddingTop: "10px",

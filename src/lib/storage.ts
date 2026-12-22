@@ -1,9 +1,17 @@
 import { promises as fs } from "fs";
 import path from "path";
-import { randomUUID } from "crypto";
+import { createHash, randomUUID } from "crypto";
 import { AppError } from "./errors";
 
 export const MAX_SLIP_BYTES = 5 * 1024 * 1024; // 5 MB
+export const DUPLICATE_PAYMENT_ERROR_MESSAGE =
+  "ဤငွေလွှဲပြေစာ (Screenshot) ကို ယခင်က အသုံးပြုပြီးဖြစ်ပါသည်။ ကျေးဇူးပြု၍ ငွေလွှဲပြေစာအသစ်ကိုသာ တင်ပေးပါ";
+
+const ALLOWED_SLIP_EXTENSIONS = new Set([".jpg", ".jpeg", ".png", ".webp"]);
+
+export function computeSha256Hex(buf: Uint8Array): string {
+  return createHash("sha256").update(buf).digest("hex");
+}
 
 const ALLOWED_EXT_BY_MIME: Record<string, string> = {
   "image/jpeg": ".jpg",
@@ -51,9 +59,17 @@ function getUploadDir(): string {
   return path.resolve(process.cwd(), configured);
 }
 
-export async function savePaymentSlip(file: File): Promise<{ objectKey: string; mimeType: string }> {
+export async function savePaymentSlip(
+  file: File,
+  isDuplicateHash?: (hash: string) => Promise<boolean>
+): Promise<{ objectKey: string; mimeType: string; slipHash: string }> {
   if (file.size === 0 || file.size > MAX_SLIP_BYTES) {
-    throw new AppError("VALIDATION_ERROR", "Upload a JPG, PNG, or WebP image under 5 MB", 400);
+    throw new AppError("VALIDATION_ERROR", "Upload a JPG, JPEG, PNG, or WebP image under 5 MB", 400);
+  }
+
+  const originalExt = path.extname(file.name || "").toLowerCase();
+  if (originalExt && !ALLOWED_SLIP_EXTENSIONS.has(originalExt)) {
+    throw new AppError("VALIDATION_ERROR", "Only .jpg, .jpeg, .png, and .webp files are allowed", 400);
   }
 
   const buffer = new Uint8Array(await file.arrayBuffer());
@@ -61,7 +77,12 @@ export async function savePaymentSlip(file: File): Promise<{ objectKey: string; 
   const ext = detectedMime ? ALLOWED_EXT_BY_MIME[detectedMime] : undefined;
 
   if (!detectedMime || !ext) {
-    throw new AppError("VALIDATION_ERROR", "Upload a JPG, PNG, or WebP image under 5 MB", 400);
+    throw new AppError("VALIDATION_ERROR", "Upload a JPG, JPEG, PNG, or WebP image under 5 MB", 400);
+  }
+
+  const slipHash = computeSha256Hex(buffer);
+  if (isDuplicateHash && (await isDuplicateHash(slipHash))) {
+    throw new AppError("DUPLICATE_REQUEST", DUPLICATE_PAYMENT_ERROR_MESSAGE, 409);
   }
 
   const objectKey = `${randomUUID()}${ext}`;
@@ -70,7 +91,19 @@ export async function savePaymentSlip(file: File): Promise<{ objectKey: string; 
   const targetPath = path.join(dir, path.basename(objectKey));
   await fs.writeFile(targetPath, buffer);
 
-  return { objectKey, mimeType: detectedMime };
+  return { objectKey, mimeType: detectedMime, slipHash };
+}
+
+export async function computeSavedSlipHash(objectKey: string): Promise<string | null> {
+  const safeKey = path.basename(objectKey);
+  if (!safeKey) return null;
+  const targetPath = path.join(getUploadDir(), safeKey);
+  try {
+    const data = await fs.readFile(targetPath);
+    return computeSha256Hex(new Uint8Array(data));
+  } catch {
+    return null;
+  }
 }
 
 export async function saveProductImage(file: File): Promise<{ imageUrl: string; mimeType: string }> {
@@ -93,6 +126,30 @@ export async function saveProductImage(file: File): Promise<{ imageUrl: string; 
   await fs.writeFile(targetPath, buffer);
 
   return { imageUrl: `/uploads/products/${filename}`, mimeType: detectedMime };
+}
+
+export async function savePaymentQrImage(
+  file: File
+): Promise<{ qrImageUrl: string; mimeType: string }> {
+  if (file.size === 0 || file.size > MAX_SLIP_BYTES) {
+    throw new AppError("VALIDATION_ERROR", "Upload a JPG, PNG, or WebP image under 5 MB", 400);
+  }
+
+  const buffer = new Uint8Array(await file.arrayBuffer());
+  const detectedMime = detectImageMimeFromMagicBytes(buffer);
+  const ext = detectedMime ? ALLOWED_EXT_BY_MIME[detectedMime] : undefined;
+
+  if (!detectedMime || !ext) {
+    throw new AppError("VALIDATION_ERROR", "Upload a JPG, PNG, or WebP image under 5 MB", 400);
+  }
+
+  const filename = `${randomUUID()}${ext}`;
+  const dir = path.resolve(process.cwd(), "public/uploads/payment-qr");
+  await fs.mkdir(dir, { recursive: true });
+  const targetPath = path.join(dir, path.basename(filename));
+  await fs.writeFile(targetPath, buffer);
+
+  return { qrImageUrl: `/uploads/payment-qr/${filename}`, mimeType: detectedMime };
 }
 
 export async function saveProfileAvatar(file: File): Promise<{ avatarUrl: string; mimeType: string }> {

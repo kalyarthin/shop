@@ -52,10 +52,10 @@ export default function AdminCreateProductPage() {
   const [colors, setColors] = useState<string[]>(["Washed Black"]);
   const [sizeStocks, setSizeStocks] = useState<Record<string, { enabled: boolean; stock: number }>>({
     XS: { enabled: false, stock: 0 },
-    S: { enabled: true, stock: 5 },
-    M: { enabled: true, stock: 8 },
-    L: { enabled: true, stock: 8 },
-    XL: { enabled: true, stock: 4 },
+    S: { enabled: false, stock: 0 },
+    M: { enabled: false, stock: 0 },
+    L: { enabled: false, stock: 0 },
+    XL: { enabled: false, stock: 0 },
     XXL: { enabled: false, stock: 0 },
   });
   const [imageUrls, setImageUrls] = useState<string[]>([]);
@@ -508,12 +508,16 @@ export default function AdminCreateProductPage() {
                     <input
                       type="checkbox"
                       checked={entry.enabled}
-                      onChange={(e) =>
+                      onChange={(e) => {
+                        const checked = e.target.checked;
                         setSizeStocks((prev) => ({
                           ...prev,
-                          [sz]: { ...entry, enabled: e.target.checked },
-                        }))
-                      }
+                          [sz]: {
+                            enabled: checked,
+                            stock: checked ? (entry.stock > 0 ? entry.stock : 10) : 0,
+                          },
+                        }));
+                      }}
                     />
                     {sz}
                   </label>

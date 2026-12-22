@@ -4,10 +4,10 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "dev:admin": "next dev -p 3001",
+    "dev:admin": "node scripts/run-admin.mjs dev",
     "build": "next build",
     "start": "next start",
-    "start:admin": "next start -p 3001",
+    "start:admin": "node scripts/run-admin.mjs start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

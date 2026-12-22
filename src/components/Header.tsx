@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useCart } from "./CartProvider";
 import { useCustomerAuth } from "./CustomerAuthProvider";
 import { ThemeToggle } from "./ThemeToggle";
+import { NotificationBell } from "./NotificationBell";
 import { formatDisplayName } from "@/lib/format";
 
 const NAV_LINKS = [
@@ -101,6 +102,7 @@ export function Header() {
           })}
 
           <ThemeToggle />
+          <NotificationBell />
 
           {!authLoading &&
             (customer ? (

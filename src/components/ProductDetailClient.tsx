@@ -217,7 +217,13 @@ export function ProductDetailClient({ product }: { product: StoreProduct }) {
       <SizeGuideModal
         isOpen={sizeGuideOpen}
         onClose={() => setSizeGuideOpen(false)}
-        sizeGuide={product.sizeGuide}
+        sizeGuide={{
+          unit: product.sizeGuide?.unit ?? "inches",
+          modelNote: product.sizeGuide?.modelNote ?? "Relaxed unisex boxy fit.",
+          rows: (Array.isArray(product.sizeGuide?.rows) ? product.sizeGuide.rows : []).filter((row) =>
+            product.variants.some((v) => v.size === row.size)
+          ),
+        }}
       />
     </>
   );

@@ -30,7 +30,12 @@ export async function middleware(req: NextRequest) {
     return NextResponse.redirect(new URL("/admin/overview", req.url));
   }
 
-  if (pathname === "/admin/login" || pathname === "/api/v1/admin/login" || pathname === "/api/v1/health") {
+  if (
+    pathname === "/admin/login" ||
+    pathname === "/api/v1/admin/login" ||
+    pathname === "/api/v1/health" ||
+    pathname.startsWith("/uploads/")
+  ) {
     return NextResponse.next();
   }
 

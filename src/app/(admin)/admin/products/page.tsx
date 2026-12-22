@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AdminShell } from "@/components/AdminShell";
 import { formatCategoryLabel, formatMmk } from "@/lib/format";
@@ -98,6 +99,27 @@ export default function AdminProductsPage() {
     }
   };
 
+  const deleteProduct = async (product: AdminProduct) => {
+    const confirmed = window.confirm(
+      `Delete "${product.name}"? This removes it permanently from the database and home page.`
+    );
+    if (!confirmed) return;
+
+    setError("");
+    try {
+      const res = await fetch(`/api/v1/admin/products/${product.id}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data?.error?.message ?? "Failed to delete product.");
+      }
+      await loadProducts();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Error deleting product.");
+    }
+  };
+
   return (
     <AdminShell
       title="Products & Inventory"
@@ -186,6 +208,17 @@ export default function AdminProductsPage() {
                 </div>
 
                 <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                  <Link
+                    href={`/admin/products/${product.id}/edit`}
+                    className="btn"
+                    style={{
+                      backgroundColor: "var(--admin-surface-alt)",
+                      color: "var(--admin-text)",
+                      border: "1px solid var(--admin-border)",
+                    }}
+                  >
+                    Edit
+                  </Link>
                   <button
                     type="button"
                     className="btn"
@@ -209,6 +242,13 @@ export default function AdminProductsPage() {
                     onClick={() => toggleField(product.id, "isActive", !product.isActive)}
                   >
                     {product.isActive ? "Hide from Store" : "Publish"}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-danger"
+                    onClick={() => deleteProduct(product)}
+                  >
+                    Delete
                   </button>
                 </div>
               </div>

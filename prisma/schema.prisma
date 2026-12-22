@@ -14,8 +14,12 @@ enum PaymentMethod {
 }
 
 enum OrderStatus {
+  PENDING
   PENDING_VERIFICATION
   CONFIRMED
+  PAYMENT_VERIFYING
+  PAID
+  REJECTED
   SHIPPED
   DELIVERED
   CANCELLED
@@ -75,43 +79,74 @@ model ProductVariant {
 }
 
 model Order {
-  id             String           @id @default(uuid()) @db.Uuid
-  orderCode      String           @unique @map("order_code")
-  customerId     String?          @map("customer_id") @db.Uuid
-  customerName   String           @map("customer_name")
-  customerPhone  String           @map("customer_phone")
-  region         String
-  township       String
-  streetAddress  String           @map("street_address")
-  paymentMethod  PaymentMethod    @map("payment_method")
-  paymentRef     String?          @map("payment_ref")
-  slipObjectKey  String?          @map("slip_object_key")
-  status         OrderStatus      @default(PENDING_VERIFICATION)
-  subtotalMmk    Int              @map("subtotal_mmk")
-  deliveryFeeMmk Int              @map("delivery_fee_mmk")
-  totalMmk       Int              @map("total_mmk")
-  idempotencyKey String           @unique @map("idempotency_key")
-  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt      DateTime         @updatedAt @map("updated_at") @db.Timestamptz
-  items          OrderItem[]
-  statusLogs     OrderStatusLog[]
-  customer       CustomerUser?    @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  id                 String           @id @default(uuid()) @db.Uuid
+  orderCode          String           @unique @map("order_code")
+  customerId         String?          @map("customer_id") @db.Uuid
+  customerName       String           @map("customer_name")
+  customerPhone      String           @map("customer_phone")
+  region             String
+  township           String
+  streetAddress      String           @map("street_address")
+  paymentMethod      PaymentMethod    @map("payment_method")
+  paymentRef         String?          @map("payment_ref")
+  slipObjectKey      String?          @map("slip_object_key")
+  paymentSlipUrl     String?          @map("payment_slip_url")
+  paymentSlipHash    String?          @map("payment_slip_hash")
+  transactionId      String?          @map("transaction_id")
+  senderPhone        String?          @map("sender_phone")
+  paymentSubmittedAt     DateTime?        @map("payment_submitted_at") @db.Timestamptz
+  confirmationMessage    String?          @map("confirmation_message")
+  paymentAccountSnapshot Json?            @map("payment_account_snapshot")
+  deliveryDate           String?          @map("delivery_date")
+  deliveryTime           String?          @map("delivery_time")
+  deliveryLine           String?          @map("delivery_line")
+  carNumber              String?          @map("car_number")
+  deliveryNote           String?          @map("delivery_note")
+  deliverySentAt         DateTime?        @map("delivery_sent_at") @db.Timestamptz
+  status                 OrderStatus      @default(PENDING)
+  subtotalMmk        Int              @map("subtotal_mmk")
+  deliveryFeeMmk     Int              @map("delivery_fee_mmk")
+  totalMmk           Int              @map("total_mmk")
+  idempotencyKey     String           @unique @map("idempotency_key")
+  createdAt          DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime         @updatedAt @map("updated_at") @db.Timestamptz
+  items               OrderItem[]
+  statusLogs          OrderStatusLog[]
+  notifications       Notification[]
+  customer            CustomerUser?    @relation(fields: [customerId], references: [id], onDelete: SetNull)
 
   @@index([orderCode, customerPhone], map: "idx_orders_code_phone")
   @@index([status, createdAt(sort: Desc)], map: "idx_orders_status_created")
+  @@index([transactionId], map: "idx_orders_transaction_id")
+  @@index([paymentSlipHash], map: "idx_orders_payment_slip_hash")
   @@map("orders")
 }
 
+model PaymentMethodConfig {
+  id          String   @id @default(uuid()) @db.Uuid
+  provider    String
+  accountName String   @map("account_name")
+  phoneNumber String   @map("phone_number")
+  qrImageUrl  String?  @map("qr_image_url")
+  isActive    Boolean  @default(true) @map("is_active")
+  note        String?
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([isActive, createdAt(sort: Asc)], map: "idx_payment_methods_active_created")
+  @@map("payment_methods")
+}
+
 model OrderItem {
-  id                   String         @id @default(uuid()) @db.Uuid
-  orderId              String         @map("order_id") @db.Uuid
-  variantId            String         @map("variant_id") @db.Uuid
-  productNameSnapshot  String         @map("product_name_snapshot")
-  variantLabelSnapshot String         @map("variant_label_snapshot")
-  unitPriceMmk         Int            @map("unit_price_mmk")
+  id                   String          @id @default(uuid()) @db.Uuid
+  orderId              String          @map("order_id") @db.Uuid
+  variantId            String?         @map("variant_id") @db.Uuid
+  productNameSnapshot  String          @map("product_name_snapshot")
+  variantLabelSnapshot String          @map("variant_label_snapshot")
+  unitPriceMmk         Int             @map("unit_price_mmk")
   quantity             Int
-  order                Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  variant              ProductVariant @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  order                Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  variant              ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
 
   @@map("order_items")
 }
@@ -151,8 +186,27 @@ model CustomerUser {
   passwordHash      String?  @map("password_hash")
   authProvider      String   @default("CREDENTIALS") @map("auth_provider")
   providerAccountId String?  @map("provider_account_id")
-  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz
+  createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz
   orders            Order[]
+  notifications     Notification[]
 
   @@map("customer_users")
+}
+
+model Notification {
+  id         String        @id @default(uuid()) @db.Uuid
+  customerId String?       @map("customer_id") @db.Uuid
+  orderId    String        @map("order_id") @db.Uuid
+  orderCode  String        @map("order_code")
+  title      String
+  message    String
+  isRead     Boolean       @default(false) @map("is_read")
+  createdAt  DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  readAt     DateTime?     @map("read_at") @db.Timestamptz
+  order      Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  customer   CustomerUser? @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId, isRead, createdAt(sort: Desc)], map: "idx_notifications_customer_read_created")
+  @@index([orderCode, isRead], map: "idx_notifications_order_code_read")
+  @@map("notifications")
 }

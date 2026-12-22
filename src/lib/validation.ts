@@ -31,13 +31,30 @@ export const createOrderSchema = z
     customerPhone: z
       .string()
       .trim()
-      .regex(MYANMAR_PHONE_REGEX, "Enter a valid Myanmar phone (e.g., 09791234567)"),
+      .transform((v) => normalizeMyanmarPhone(v))
+      .pipe(z.string().regex(MYANMAR_PHONE_REGEX, "Enter a valid Myanmar phone (e.g., 09791234567)")),
     region: z.enum(REGIONS),
     township: z.string().trim().min(2, "Township is required").max(80),
     streetAddress: z.string().trim().min(5, "Street address is required").max(250),
     paymentMethod: z.enum(["COD", "KBZPAY", "WAVEPAY"]),
     paymentRef: z.string().trim().max(60).optional(),
     slipObjectKey: z.string().trim().max(255).optional(),
+    paymentSlipUrl: z
+      .string()
+      .trim()
+      .max(500)
+      .refine(
+        (val) => val.startsWith("/") || /^https?:\/\/.+/i.test(val),
+        "Must be a valid relative path or http(s) image URL"
+      )
+      .optional(),
+    transactionId: z.string().trim().min(4, "Transaction ID must be at least 4 characters").max(64).optional(),
+    senderPhone: z
+      .string()
+      .trim()
+      .transform((v) => normalizeMyanmarPhone(v))
+      .pipe(z.string().regex(MYANMAR_PHONE_REGEX, "Enter a valid Myanmar sender phone (e.g., 09791234567)"))
+      .optional(),
     items: z
       .array(
         z.object({
@@ -47,13 +64,40 @@ export const createOrderSchema = z
       )
       .min(1, "Cart must contain at least one item")
       .max(20),
+  });
+
+export const submitManualPaymentSchema = z
+  .object({
+    customerPhone: z
+      .string()
+      .trim()
+      .transform((v) => normalizeMyanmarPhone(v))
+      .pipe(z.string().regex(MYANMAR_PHONE_REGEX, "Enter a valid Myanmar phone (e.g., 09791234567)"))
+      .optional(),
+    paymentSlipUrl: z
+      .string()
+      .trim()
+      .max(500)
+      .refine(
+        (val) => val.startsWith("/") || /^https?:\/\/.+/i.test(val),
+        "Must be a valid relative path or http(s) image URL"
+      )
+      .optional(),
+    slipObjectKey: z.string().trim().max(255).optional(),
+    transactionId: z
+      .string()
+      .trim()
+      .min(4, "Transaction ID must be at least 4 characters")
+      .max(64)
+      .optional(),
+    senderPhone: z.string().trim().max(300).optional(),
   })
   .superRefine((data, ctx) => {
-    if (data.paymentMethod !== "COD" && !data.slipObjectKey && !data.paymentRef) {
+    if (!data.paymentSlipUrl && !data.slipObjectKey && !data.transactionId) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        path: ["slipObjectKey"],
-        message: "Upload a payment slip or provide the transaction ID for KBZPay/WavePay",
+        path: ["paymentSlipUrl"],
+        message: "Provide a payment slip or transaction ID",
       });
     }
   });
@@ -69,9 +113,77 @@ export const adminLoginSchema = z.object({
 });
 
 export const updateOrderStatusSchema = z.object({
-  status: z.enum(["CONFIRMED", "SHIPPED", "DELIVERED", "CANCELLED"]),
+  status: z.enum([
+    "PENDING",
+    "CONFIRMED",
+    "PAYMENT_VERIFYING",
+    "PAID",
+    "REJECTED",
+    "SHIPPED",
+    "DELIVERED",
+    "CANCELLED",
+  ]),
   note: z.string().trim().max(300).optional(),
+  customMessage: z.string().trim().max(2000).optional(),
 });
+
+const safeImageUrlSchema = z
+  .string()
+  .trim()
+  .max(500)
+  .refine(
+    (val) => val.startsWith("/") || /^https?:\/\/.+/i.test(val),
+    "Must be a valid relative path or http(s) image URL"
+  );
+
+export const createPaymentMethodSchema = z.object({
+  provider: z
+    .string()
+    .trim()
+    .min(2, "Provider is required")
+    .max(40)
+    .transform((v) => v.toUpperCase().replace(/[^A-Z0-9_]/g, "_")),
+  accountName: z.string().trim().min(2, "Account name is required").max(100),
+  phoneNumber: z
+    .string()
+    .trim()
+    .transform((v) => normalizeMyanmarPhone(v))
+    .pipe(z.string().regex(MYANMAR_PHONE_REGEX, "Enter a valid Myanmar phone (e.g., 09791234567)")),
+  qrImageUrl: safeImageUrlSchema.nullable().optional(),
+  isActive: z.boolean().default(true),
+  note: z.string().trim().max(300).nullable().optional(),
+});
+
+export const updatePaymentMethodSchema = z
+  .object({
+    provider: z
+      .string()
+      .trim()
+      .min(2)
+      .max(40)
+      .transform((v) => v.toUpperCase().replace(/[^A-Z0-9_]/g, "_"))
+      .optional(),
+    accountName: z.string().trim().min(2).max(100).optional(),
+    phoneNumber: z
+      .string()
+      .trim()
+      .transform((v) => normalizeMyanmarPhone(v))
+      .pipe(z.string().regex(MYANMAR_PHONE_REGEX, "Enter a valid Myanmar phone (e.g., 09791234567)"))
+      .optional(),
+    qrImageUrl: safeImageUrlSchema.nullable().optional(),
+    isActive: z.boolean().optional(),
+    note: z.string().trim().max(300).nullable().optional(),
+  })
+  .refine(
+    (d) =>
+      d.provider !== undefined ||
+      d.accountName !== undefined ||
+      d.phoneNumber !== undefined ||
+      d.qrImageUrl !== undefined ||
+      d.isActive !== undefined ||
+      d.note !== undefined,
+    { message: "Provide at least one field to update" }
+  );
 
 export const updateVariantSchema = z
   .object({
@@ -84,12 +196,62 @@ export const updateVariantSchema = z
 
 export const updateProductSchema = z
   .object({
+    name: z.string().trim().min(2, "Product name is required").max(120).optional(),
+    slug: z
+      .string()
+      .trim()
+      .min(2)
+      .max(120)
+      .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Slug must use lowercase letters, numbers, and hyphens")
+      .optional(),
+    category: z
+      .string()
+      .trim()
+      .min(2)
+      .max(40)
+      .transform((v) => v.toUpperCase().replace(/[^A-Z0-9_]/g, "_"))
+      .optional(),
+    description: z.string().trim().min(5, "Description is required").max(2000).optional(),
+    basePriceMmk: z.number().int().min(1000, "Price must be at least 1,000 Ks").max(10000000).optional(),
+    imageUrls: z
+      .array(
+        z
+          .string()
+          .trim()
+          .refine(
+            (val) => val.startsWith("/") || /^https?:\/\/.+/i.test(val),
+            "Must be a valid relative path or http(s) image URL"
+          )
+      )
+      .max(6)
+      .optional(),
     isFeatured: z.boolean().optional(),
     isActive: z.boolean().optional(),
+    sizes: z
+      .array(
+        z.object({
+          size: z.string().trim().min(1).max(16),
+          stock: z.number().int().min(0).max(10000).optional(),
+        })
+      )
+      .min(1, "Select at least one size")
+      .optional(),
   })
-  .refine((data) => data.isFeatured !== undefined || data.isActive !== undefined, {
-    message: "Provide at least isFeatured or isActive",
-  });
+  .refine(
+    (data) =>
+      data.name !== undefined ||
+      data.slug !== undefined ||
+      data.category !== undefined ||
+      data.description !== undefined ||
+      data.basePriceMmk !== undefined ||
+      data.sizes !== undefined ||
+      data.imageUrls !== undefined ||
+      data.isFeatured !== undefined ||
+      data.isActive !== undefined,
+    {
+      message: "Provide at least one field to update",
+    }
+  );
 
 export const CLOTHING_CATEGORIES = [
   "TEES",

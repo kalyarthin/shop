@@ -4,12 +4,15 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { ThemeToggle } from "./ThemeToggle";
+import { AdminNotificationBell } from "./AdminNotificationBell";
 
 const NAV_ITEMS = [
   { href: "/admin/overview", label: "Overview" },
   { href: "/admin/orders", label: "Orders Queue" },
+  { href: "/admin/delivery", label: "Delivery" },
   { href: "/admin/products", label: "Products & Stock" },
   { href: "/admin/categories", label: "Categories" },
+  { href: "/admin/payment-settings", label: "Payment & Messages" },
 ];
 
 export function AdminShell({
@@ -75,6 +78,7 @@ export function AdminShell({
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+          <AdminNotificationBell />
           <ThemeToggle />
           <button
             type="button"
@@ -259,7 +263,8 @@ export function AdminShell({
               </div>
             </div>
 
-            <div className="admin-desktop-toggle">
+            <div className="admin-desktop-toggle" style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}>
+              <AdminNotificationBell />
               <ThemeToggle />
             </div>
           </div>

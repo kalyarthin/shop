@@ -28,7 +28,11 @@ export function formatCategoryLabel(category: string): string {
 
 export function formatOrderStatusLabel(status: string): string {
   const map: Record<string, string> = {
+    PENDING: "Pending Payment",
     PENDING_VERIFICATION: "Pending Verification",
+    PAYMENT_VERIFYING: "Payment Verifying",
+    PAID: "Paid",
+    REJECTED: "Payment Rejected",
     CONFIRMED: "Confirmed",
     SHIPPED: "Shipped",
     DELIVERED: "Delivered",

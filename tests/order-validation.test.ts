@@ -36,7 +36,7 @@ describe("Myanmar Checkout & Validation", () => {
     expect(res.success).toBe(false);
   });
 
-  it("requires slipObjectKey or paymentRef for KBZPay/WavePay", () => {
+  it("allows 2-step KBZPay checkout without slip (order starts as PENDING)", () => {
     const res = createOrderSchema.safeParse({
       customerName: "Su Su",
       customerPhone: "09450011223",
@@ -46,19 +46,7 @@ describe("Myanmar Checkout & Validation", () => {
       paymentMethod: "KBZPAY",
       items: [validItem],
     });
-    expect(res.success).toBe(false);
-
-    const withSlip = createOrderSchema.safeParse({
-      customerName: "Su Su",
-      customerPhone: "09450011223",
-      region: "MANDALAY",
-      township: "Chanayethazan",
-      streetAddress: "78th Street",
-      paymentMethod: "KBZPAY",
-      slipObjectKey: "slip-123.jpg",
-      items: [validItem],
-    });
-    expect(withSlip.success).toBe(true);
+    expect(res.success).toBe(true);
   });
 
   it("computes delivery fees accurately by region", () => {
