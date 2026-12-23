@@ -376,3 +376,19 @@ export const customerLoginSchema = z.object({
   email: z.string().trim().email("Enter a valid email address"),
   password: z.string().min(1, "Password is required").max(128),
 });
+
+export const sendPaymentOptionsSchema = z.object({
+  orderId: z.string().uuid("Invalid orderId").optional(),
+  paymentMethodId: z.string().uuid("Invalid paymentMethodId").optional(),
+  method: z.string().trim().min(2, "Payment method is required").max(40),
+  accountName: z.string().trim().min(2, "Account name is required").max(120),
+  accountNumber: z
+    .string()
+    .trim()
+    .transform((v) => normalizeMyanmarPhone(v))
+    .pipe(z.string().min(6, "Valid account number is required").max(32)),
+  note: z.string().trim().max(300).nullable().optional(),
+  qrType: z.enum(["DEMO", "CUSTOM"]).default("DEMO"),
+  qrImageUrl: safeImageUrlSchema.nullable().optional(),
+  customMessage: z.string().trim().max(2000).optional(),
+});

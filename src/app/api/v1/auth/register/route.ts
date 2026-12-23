@@ -4,7 +4,8 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { AppError, errorResponse } from "@/lib/errors";
 import { customerRegisterSchema } from "@/lib/validation";
-import { enforceRateLimit } from "@/lib/rate-limit";
+import { enforceRateLimit, getClientIp } from "@/lib/rate-limit";
+import { logActivity } from "@/lib/activity-log";
 
 export async function POST(req: NextRequest) {
   try {
@@ -33,6 +34,13 @@ export async function POST(req: NextRequest) {
         passwordHash,
       },
       select: { id: true, name: true, email: true, phone: true, avatarUrl: true },
+    });
+
+    await logActivity({
+      userId: customer.id,
+      action: "USER_REGISTERED",
+      details: `${customer.name} (${customer.email}) created an account`,
+      ipAddress: getClientIp(req),
     });
 
     return NextResponse.json({ customer }, { status: 201 });

@@ -221,9 +221,32 @@ export default function AdminOrdersPage() {
             color: "var(--admin-text)",
             fontSize: "13px",
             fontWeight: 600,
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            gap: "12px",
           }}
         >
-          {toast}
+          <span>{toast}</span>
+          <button
+            type="button"
+            aria-label="Dismiss notification"
+            onClick={() => setToast("")}
+            style={{
+              minWidth: "28px",
+              minHeight: "28px",
+              borderRadius: "4px",
+              border: "1px solid var(--admin-border)",
+              backgroundColor: "transparent",
+              color: "var(--admin-muted)",
+              fontSize: "13px",
+              fontWeight: 700,
+              cursor: "pointer",
+              flexShrink: 0,
+            }}
+          >
+            ✕
+          </button>
         </div>
       )}
 

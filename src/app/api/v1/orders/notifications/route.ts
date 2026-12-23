@@ -104,13 +104,13 @@ export async function GET(req: NextRequest) {
             confirmationMessage,
             paymentReceivedMessage: isPaymentNotif ? n.message : null,
             paymentAccounts:
-              !isDeliveryNotif &&
-              !isPaymentNotif &&
-              (order.status === "CONFIRMED" || order.status === "REJECTED") &&
-              (order.paymentAccountSnapshot || order.paymentMethod !== "COD")
+              !isDeliveryNotif && !isPaymentNotif
                 ? order.paymentAccountSnapshot
                   ? [order.paymentAccountSnapshot as unknown as ActivePaymentAccountDto]
-                  : activeAccounts
+                  : (order.status === "CONFIRMED" || order.status === "REJECTED") &&
+                      order.paymentMethod !== "COD"
+                    ? activeAccounts
+                    : []
                 : [],
           };
         })

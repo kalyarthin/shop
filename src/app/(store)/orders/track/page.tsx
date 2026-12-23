@@ -66,6 +66,7 @@ function TrackOrderContent() {
   const [submittingPayment, setSubmittingPayment] = useState(false);
   const [paymentError, setPaymentError] = useState("");
   const [paymentSuccess, setPaymentSuccess] = useState("");
+  const [liveUpdateToast, setLiveUpdateToast] = useState("");
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const performLookup = useCallback(async (codeToCheck: string, phoneToCheck: string) => {
@@ -112,14 +113,16 @@ function TrackOrderContent() {
       order.status !== "PENDING" &&
       order.status !== "PENDING_VERIFICATION" &&
       order.status !== "CONFIRMED" &&
-      order.status !== "PAYMENT_VERIFYING"
+      order.status !== "PAYMENT_VERIFYING" &&
+      order.status !== "SHIPPED"
     ) {
       return;
     }
     const phoneToPoll = customerPhone.trim();
     if (!phoneToPoll) return;
 
-    const intervalMs = order.status === "CONFIRMED" ? 10_000 : 5_000;
+    const intervalMs =
+      order.status === "CONFIRMED" || order.status === "SHIPPED" ? 10_000 : 5_000;
     const pollOrder = async () => {
       try {
         const res = await fetch("/api/v1/orders/track", {
@@ -134,7 +137,22 @@ function TrackOrderContent() {
         if (!res.ok) return;
         const data = await res.json();
         if (data?.order) {
-          setOrder(data.order);
+          setOrder((prev) => {
+            if (prev) {
+              const prevSent = (prev.paymentAccounts?.[0] as { sentAt?: string } | undefined)?.sentAt;
+              const nextSent = (data.order.paymentAccounts?.[0] as { sentAt?: string } | undefined)?.sentAt;
+              if (
+                (nextSent && nextSent !== prevSent) ||
+                (data.order.confirmationMessage && data.order.confirmationMessage !== prev.confirmationMessage) ||
+                data.order.status !== prev.status
+              ) {
+                setLiveUpdateToast(
+                  `New payment/order update received for ${data.order.orderCode}!`
+                );
+              }
+            }
+            return data.order;
+          });
         }
       } catch {
         // Ignore transient polling errors
@@ -741,6 +759,31 @@ function TrackOrderContent() {
               </div>
             )}
 
+          {/* Dispatched Payment Details for SHIPPED / PAID / PAYMENT_VERIFYING / DELIVERED orders */}
+          {order.status !== "CONFIRMED" &&
+            order.status !== "REJECTED" &&
+            (order.paymentAccounts?.length ?? 0) > 0 && (
+              <div
+                style={{
+                  backgroundColor: "var(--bg-surface)",
+                  border: "1px solid var(--border-default)",
+                  borderRadius: "var(--radius-md)",
+                  padding: "18px",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "12px",
+                }}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
+                  <h3 style={{ fontSize: "15px", fontWeight: 700 }}>Sent Payment Options</h3>
+                  <span className="badge badge-success" style={{ fontSize: "11px" }}>
+                    PAYMENT_SENT
+                  </span>
+                </div>
+                <PaymentAccountCards accounts={order.paymentAccounts ?? []} />
+              </div>
+            )}
+
           {/* PAYMENT_VERIFYING or PAID/SHIPPED/DELIVERED locked state */}
           {(order.status === "PAYMENT_VERIFYING" ||
             order.status === "PAID" ||
@@ -779,6 +822,53 @@ function TrackOrderContent() {
               </div>
             )}
         </section>
+      )}
+
+      {liveUpdateToast && (
+        <div
+          role="status"
+          aria-live="polite"
+          style={{
+            position: "fixed",
+            bottom: "20px",
+            right: "20px",
+            zIndex: 80,
+            maxWidth: "360px",
+            backgroundColor: "var(--bg-surface)",
+            border: "1.5px solid var(--text-primary)",
+            borderRadius: "var(--radius-md)",
+            boxShadow: "0 14px 32px rgba(0, 0, 0, 0.16)",
+            padding: "12px 14px",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: "12px",
+            fontSize: "13px",
+            fontWeight: 600,
+          }}
+        >
+          <span>{liveUpdateToast}</span>
+          <button
+            type="button"
+            aria-label="Dismiss update notification"
+            onClick={() => setLiveUpdateToast("")}
+            style={{
+              minWidth: "28px",
+              minHeight: "28px",
+              border: "none",
+              background: "transparent",
+              color: "var(--text-secondary)",
+              fontSize: "16px",
+              cursor: "pointer",
+              lineHeight: 1,
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            ×
+          </button>
+        </div>
       )}
     </main>
   );

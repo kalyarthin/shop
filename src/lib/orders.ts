@@ -420,6 +420,149 @@ export async function sendOrderConfirmationToClient(params: {
   });
 }
 
+export interface SendPaymentOptionsParams {
+  orderId: string;
+  adminId: string;
+  paymentMethodId?: string;
+  method: string;
+  accountName: string;
+  accountNumber: string;
+  note?: string | null;
+  qrType: "DEMO" | "CUSTOM";
+  qrImageUrl?: string | null;
+  customMessage?: string;
+}
+
+/**
+ * Persists the dispatched payment option snapshot (with sentAt & PAYMENT_SENT status)
+ * on the order, logs the action, and creates/refreshes the client notification.
+ */
+export async function sendPaymentOptionsToClient(params: SendPaymentOptionsParams) {
+  return prisma.$transaction(async (tx) => {
+    const order = await tx.order.findUnique({
+      where: { id: params.orderId },
+      include: { items: true },
+    });
+
+    if (!order) {
+      throw new AppError("NOT_FOUND", "Order not found", 404);
+    }
+
+    if (order.status === "CANCELLED" || order.status === "REJECTED") {
+      throw new AppError(
+        "INVALID_TRANSITION",
+        `Cannot send payment options for ${order.status} order`,
+        409
+      );
+    }
+
+    const sentAt = new Date();
+    const resolvedQrImageUrl =
+      params.qrType === "CUSTOM" && params.qrImageUrl?.trim()
+        ? params.qrImageUrl.trim()
+        : null;
+
+    const paymentAccountSnapshot = {
+      id: params.paymentMethodId ?? `manual-${sentAt.getTime()}`,
+      provider: params.method.trim(),
+      method: params.method.trim(),
+      accountName: params.accountName.trim(),
+      phoneNumber: params.accountNumber.trim(),
+      accountNumber: params.accountNumber.trim(),
+      qrImageUrl: resolvedQrImageUrl,
+      qrType: resolvedQrImageUrl ? "CUSTOM" : "DEMO",
+      note: params.note?.trim() || null,
+      sentAt: sentAt.toISOString(),
+      status: "PAYMENT_SENT",
+    };
+
+    const confirmationMessage =
+      params.customMessage?.trim() ||
+      (await renderConfirmationMessageForOrder(
+        {
+          orderCode: order.orderCode,
+          customerName: order.customerName,
+          totalMmk: order.totalMmk,
+          paymentMethod: paymentAccountSnapshot.provider,
+          township: order.township,
+          region: order.region,
+        },
+        [paymentAccountSnapshot]
+      ));
+
+    const isPending = order.status === "PENDING" || order.status === "PENDING_VERIFICATION";
+    const nextStatus: OrderStatus = isPending ? "CONFIRMED" : order.status;
+    const resolvedPaymentMethod: PaymentMethod =
+      paymentAccountSnapshot.provider === "KBZPAY" ||
+      paymentAccountSnapshot.provider === "WAVEPAY"
+        ? paymentAccountSnapshot.provider
+        : order.paymentMethod;
+
+    const updated = await tx.order.update({
+      where: { id: order.id },
+      data: {
+        status: nextStatus,
+        paymentMethod: resolvedPaymentMethod,
+        confirmationMessage,
+        paymentAccountSnapshot: paymentAccountSnapshot as Prisma.InputJsonValue,
+        statusLogs: {
+          create: {
+            adminId: params.adminId,
+            fromStatus: order.status,
+            toStatus: nextStatus,
+            note: `Sent ${paymentAccountSnapshot.provider} (${paymentAccountSnapshot.accountNumber}) payment options to client [PAYMENT_SENT]`,
+          },
+        },
+      },
+      include: { items: true, statusLogs: true },
+    });
+
+    const title = `Payment Details (${order.orderCode})`;
+    const existingNotif = await tx.notification.findFirst({
+      where: { orderId: order.id, title },
+      select: { id: true },
+    });
+
+    const notification = existingNotif
+      ? await tx.notification.update({
+          where: { id: existingNotif.id },
+          data: {
+            customerId: order.customerId,
+            message: confirmationMessage,
+            isRead: false,
+            readAt: null,
+            createdAt: sentAt,
+          },
+        })
+      : await tx.notification.create({
+          data: {
+            customerId: order.customerId,
+            orderId: order.id,
+            orderCode: order.orderCode,
+            title,
+            message: confirmationMessage,
+            isRead: false,
+            createdAt: sentAt,
+          },
+        });
+
+    await tx.activityLog.create({
+      data: {
+        userId: params.adminId,
+        orderCode: order.orderCode,
+        action: "PAYMENT_OPTIONS_SENT",
+        details: `Dispatched ${paymentAccountSnapshot.provider} (${paymentAccountSnapshot.accountName} / ${paymentAccountSnapshot.accountNumber}, qrType=${paymentAccountSnapshot.qrType}) to client`,
+      },
+    });
+
+    return {
+      order: updated,
+      paymentOption: paymentAccountSnapshot,
+      notification,
+    };
+  });
+}
+
 /** Saves delivery dispatch details on an order and creates/updates a client delivery notification. */
 export async function sendDeliveryInfoToClient(params: {
   orderId: string;

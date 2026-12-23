@@ -55,6 +55,43 @@ const EMPTY_FORM: PaymentFormState = {
   note: "",
 };
 
+function DemoQrMock() {
+  return (
+    <div
+      className="qr-mock"
+      style={{
+        width: "200px",
+        padding: "12px",
+        border: "1px solid #ddd",
+        borderRadius: "12px",
+        textAlign: "center",
+        background: "#fff",
+      }}
+    >
+      <svg
+        viewBox="0 0 21 21"
+        width="176"
+        height="176"
+        shapeRendering="crispEdges"
+        role="img"
+        aria-label="Demo QR placeholder"
+      >
+        <rect width="21" height="21" fill="#ffffff" />
+        <path fill="#111111" d="M0 0h7v7H0zm1 1v5h5V1zm1 1h3v3H2z" />
+        <path fill="#111111" d="M14 0h7v7h-7zm1 1v5h5V1zm1 1h3v3h-3z" />
+        <path fill="#111111" d="M0 14h7v7H0zm1 1v5h5v-5zm1 1h3v3H2z" />
+        <path
+          fill="#111111"
+          d="M9 1h1v2H9zm2 2h2v1h-2zM8 5h3v1H8zm4 3h2v2h-2zM1 9h2v1H1zm4 0h3v2H5zm5 0h1v3h-1zm4 0h2v1h-2zm4 0h3v2h-3zM9 13h4v1H9zm6 0h2v2h-2zm3 1h3v1h-3zM8 16h2v3H8zm3-1h2v2h-2zm4 3h3v3h-3zm-5 2h3v1h-3z"
+        />
+      </svg>
+      <p style={{ margin: "8px 0 0", fontSize: "12px", color: "#666" }}>
+        DEMO QR (NO PAYMENT)
+      </p>
+    </div>
+  );
+}
+
 const BLOCK_TYPE_LABELS: Record<TemplateBlockType, string> = {
   heading: "Heading",
   paragraph: "Paragraph",
@@ -77,6 +114,7 @@ export default function AdminPaymentSettingsPage() {
   const [savingMethod, setSavingMethod] = useState(false);
   const [uploadingQr, setUploadingQr] = useState(false);
   const [togglingId, setTogglingId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   // Message Builder state
   const [blocks, setBlocks] = useState<MessageTemplateBlock[]>(DEFAULT_CONFIRMATION_BLOCKS);
@@ -85,6 +123,11 @@ export default function AdminPaymentSettingsPage() {
   const [orders, setOrders] = useState<OrderPreviewTarget[]>([]);
   const [selectedOrderId, setSelectedOrderId] = useState<string>("");
   const [sendingToClient, setSendingToClient] = useState(false);
+  const [sendingMethodId, setSendingMethodId] = useState<string | null>(null);
+  const [dispatchToast, setDispatchToast] = useState<{
+    type: "success" | "error";
+    message: string;
+  } | null>(null);
   const [editingCustomMsg, setEditingCustomMsg] = useState(false);
   const [customMsgText, setCustomMsgText] = useState("");
   const [activeBlockId, setActiveBlockId] = useState<string | null>(
@@ -94,8 +137,15 @@ export default function AdminPaymentSettingsPage() {
   const textareaRefs = useRef<Record<string, HTMLTextAreaElement | null>>({});
 
   const announce = useCallback((msg: string) => {
+    setError("");
     setAnnouncement(msg);
   }, []);
+
+  useEffect(() => {
+    if (!dispatchToast) return;
+    const t = setTimeout(() => setDispatchToast(null), 6_000);
+    return () => clearTimeout(t);
+  }, [dispatchToast]);
 
   const loadData = useCallback(async () => {
     setLoadingMethods(true);
@@ -253,17 +303,36 @@ export default function AdminPaymentSettingsPage() {
   };
 
   const handleDeleteMethod = async (item: PaymentMethodItem) => {
+    if (deletingId === item.id) return;
+    setDeletingId(item.id);
     setError("");
+    setAnnouncement("");
     try {
       const res = await fetch(`/api/v1/admin/payment-methods/${item.id}`, {
         method: "DELETE",
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => null);
+      if (res.status === 404) {
+        setMethods((prev) => prev.filter((m) => m.id !== item.id));
+        if (formOpen && form.id === item.id) {
+          setFormOpen(false);
+          setForm(EMPTY_FORM);
+        }
+        announce(`${item.provider} was already removed.`);
+        return;
+      }
       if (!res.ok) throw new Error(data?.error?.message ?? "Delete failed.");
       setMethods((prev) => prev.filter((m) => m.id !== item.id));
+      if (formOpen && form.id === item.id) {
+        setFormOpen(false);
+        setForm(EMPTY_FORM);
+      }
       announce(`${item.provider} deleted.`);
     } catch (err) {
+      setAnnouncement("");
       setError(err instanceof Error ? err.message : "Delete failed.");
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -415,40 +484,69 @@ export default function AdminPaymentSettingsPage() {
     }
   };
 
-  const sendPaymentAccountToClient = async (paymentMethodId: string, providerLabel: string) => {
+  const sendPaymentAccountToClient = async (methodItem: PaymentMethodItem) => {
     if (!selectedOrder) {
-      setError("Select a target client order first.");
+      const msg = "Select a target client order first.";
+      setError(msg);
+      setDispatchToast({ type: "error", message: msg });
       return;
     }
+
+    const endpoint = `/api/v1/admin/orders/${selectedOrder.id}/payment-options/send`;
+    const payload = {
+      orderId: selectedOrder.id,
+      paymentMethodId: methodItem.id,
+      method: methodItem.provider,
+      accountName: methodItem.accountName,
+      accountNumber: methodItem.phoneNumber,
+      note: methodItem.note ?? null,
+      qrType: methodItem.qrImageUrl ? ("CUSTOM" as const) : ("DEMO" as const),
+      qrImageUrl: methodItem.qrImageUrl ?? null,
+      ...(editingCustomMsg && customMsgText.trim()
+        ? { customMessage: customMsgText.trim() }
+        : {}),
+    };
+
     setSendingToClient(true);
+    setSendingMethodId(methodItem.id);
     setError("");
+    setDispatchToast(null);
+    console.info("[Send to Client] POST", endpoint, payload);
+
     try {
-      const res = await fetch(`/api/v1/admin/orders/${selectedOrder.id}/send-confirmation`, {
+      const res = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          paymentMethodId,
-          ...(editingCustomMsg && customMsgText.trim()
-            ? { customMessage: customMsgText.trim() }
-            : {}),
-        }),
+        body: JSON.stringify(payload),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data?.error?.message ?? "Failed to send payment account to client.");
+      const data = await res.json().catch(() => null);
+      console.info("[Send to Client] Response", { status: res.status, ok: res.ok, data });
 
-      if (data.order?.status) {
+      if (!res.ok) {
+        const message =
+          data?.error?.message ?? `Request failed with status ${res.status}`;
+        console.error("[Send to Client] Failed", { status: res.status, data });
+        throw new Error(message);
+      }
+
+      if (data?.order?.status) {
         setOrders((prev) =>
           prev.map((o) => (o.id === selectedOrder.id ? { ...o, status: data.order.status } : o))
         );
       }
 
-      announce(
-        `${providerLabel} payment details sent to ${selectedOrder.customerName} (${selectedOrder.orderCode}). Client can now view it & upload payment screenshot.`
-      );
+      const successMsg = `${methodItem.provider} payment details sent to ${selectedOrder.customerName} (${selectedOrder.orderCode}). Status: ${data?.status ?? "PAYMENT_SENT"}.`;
+      announce(successMsg);
+      setDispatchToast({ type: "success", message: successMsg });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to send payment account to client.");
+      const errMsg =
+        err instanceof Error ? err.message : "Failed to send payment account to client.";
+      console.error("[Send to Client] Exception", err);
+      setError(errMsg);
+      setDispatchToast({ type: "error", message: errMsg });
     } finally {
       setSendingToClient(false);
+      setSendingMethodId(null);
     }
   };
 
@@ -518,9 +616,32 @@ export default function AdminPaymentSettingsPage() {
             color: "var(--admin-text)",
             fontSize: "13px",
             fontWeight: 600,
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            gap: "12px",
           }}
         >
-          {announcement}
+          <span>{announcement}</span>
+          <button
+            type="button"
+            aria-label="Dismiss message"
+            onClick={() => setAnnouncement("")}
+            style={{
+              minWidth: "28px",
+              minHeight: "28px",
+              borderRadius: "4px",
+              border: "1px solid var(--admin-border)",
+              backgroundColor: "transparent",
+              color: "var(--admin-muted)",
+              fontSize: "13px",
+              fontWeight: 700,
+              cursor: "pointer",
+              flexShrink: 0,
+            }}
+          >
+            ✕
+          </button>
         </div>
       )}
 
@@ -731,6 +852,28 @@ export default function AdminPaymentSettingsPage() {
                       style={{ display: "block", marginTop: "4px" }}
                     />
                   </label>
+                  <div style={{ marginTop: "6px" }}>
+                    <p style={{ fontSize: "11px", color: "var(--admin-muted)", marginBottom: "6px" }}>
+                      Scan QR Preview
+                    </p>
+                    {form.qrImageUrl.trim() ? (
+                      <img
+                        src={form.qrImageUrl}
+                        alt="Uploaded QR preview"
+                        style={{
+                          width: "200px",
+                          height: "200px",
+                          objectFit: "contain",
+                          borderRadius: "12px",
+                          border: "1px solid #ddd",
+                          background: "#fff",
+                          padding: "12px",
+                        }}
+                      />
+                    ) : (
+                      <DemoQrMock />
+                    )}
+                  </div>
                 </div>
 
                 <label style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "12px", fontWeight: 600 }}>
@@ -923,6 +1066,7 @@ export default function AdminPaymentSettingsPage() {
                     </button>
                     <button
                       type="button"
+                      disabled={deletingId === item.id}
                       onClick={() => handleDeleteMethod(item)}
                       style={{
                         minHeight: "40px",
@@ -933,10 +1077,11 @@ export default function AdminPaymentSettingsPage() {
                         color: "#ef4444",
                         fontSize: "12px",
                         fontWeight: 600,
-                        cursor: "pointer",
+                        cursor: deletingId === item.id ? "not-allowed" : "pointer",
+                        opacity: deletingId === item.id ? 0.6 : 1,
                       }}
                     >
-                      Delete
+                      {deletingId === item.id ? "Deleting..." : "Delete"}
                     </button>
                   </div>
                 </article>
@@ -998,9 +1143,17 @@ export default function AdminPaymentSettingsPage() {
             </label>
 
             {activeMethods.length === 0 ? (
-              <p style={{ fontSize: "13px", color: "var(--admin-muted)", padding: "16px 0" }}>
-                No active manual payment accounts. Toggle an account ON to show it to customers.
-              </p>
+              <div style={{ display: "flex", flexDirection: "column", gap: "12px", padding: "12px 0" }}>
+                <p style={{ fontSize: "13px", color: "var(--admin-muted)" }}>
+                  No active manual payment accounts. Toggle an account ON to show it to customers.
+                </p>
+                <div>
+                  <p style={{ fontSize: "11px", color: "var(--admin-muted)", marginBottom: "6px" }}>
+                    Scan QR Preview
+                  </p>
+                  <DemoQrMock />
+                </div>
+              </div>
             ) : (
               <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
                 {activeMethods.map((m) => (
@@ -1033,7 +1186,7 @@ export default function AdminPaymentSettingsPage() {
                           </p>
                         )}
                       </div>
-                      {m.qrImageUrl && (
+                      {m.qrImageUrl ? (
                         <img
                           src={m.qrImageUrl}
                           alt={`${m.provider} customer preview QR`}
@@ -1045,6 +1198,8 @@ export default function AdminPaymentSettingsPage() {
                             border: "1px solid var(--admin-border)",
                           }}
                         />
+                      ) : (
+                        <DemoQrMock />
                       )}
                     </div>
 
@@ -1092,7 +1247,7 @@ export default function AdminPaymentSettingsPage() {
                       <button
                         type="button"
                         aria-label={`Send ${m.provider} payment details to client`}
-                        onClick={() => sendPaymentAccountToClient(m.id, m.provider)}
+                        onClick={() => sendPaymentAccountToClient(m)}
                         disabled={sendingToClient || !selectedOrder}
                         style={{
                           flex: 1,
@@ -1108,7 +1263,7 @@ export default function AdminPaymentSettingsPage() {
                           opacity: sendingToClient || !selectedOrder ? 0.6 : 1,
                         }}
                       >
-                        {sendingToClient ? "Sending..." : "Send to Client"}
+                        {sendingMethodId === m.id ? "Sending..." : "Send to Client"}
                       </button>
                     </div>
                     {editingCustomMsg && (
@@ -1467,31 +1622,6 @@ export default function AdminPaymentSettingsPage() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => {
-                      if (!editingCustomMsg) {
-                        setCustomMsgText(livePreviewMessage);
-                        setEditingCustomMsg(true);
-                      } else {
-                        setEditingCustomMsg(false);
-                        setCustomMsgText("");
-                      }
-                    }}
-                    style={{
-                      minHeight: "40px",
-                      padding: "6px 14px",
-                      borderRadius: "6px",
-                      border: "1px solid var(--admin-border)",
-                      backgroundColor: "transparent",
-                      color: "var(--admin-text)",
-                      fontSize: "12px",
-                      fontWeight: 700,
-                      cursor: "pointer",
-                    }}
-                  >
-                    {editingCustomMsg ? "Reset" : "Edit"}
-                  </button>
-                  <button
-                    type="button"
                     onClick={sendPreviewToClient}
                     disabled={sendingToClient || !selectedOrder}
                     style={{
@@ -1576,6 +1706,55 @@ export default function AdminPaymentSettingsPage() {
             </aside>
           </div>
         </section>
+      )}
+
+      {dispatchToast && (
+        <div
+          role={dispatchToast.type === "error" ? "alert" : "status"}
+          aria-live={dispatchToast.type === "error" ? "assertive" : "polite"}
+          style={{
+            position: "fixed",
+            bottom: "20px",
+            right: "20px",
+            zIndex: 80,
+            maxWidth: "380px",
+            padding: "12px 16px",
+            borderRadius: "8px",
+            border: `1px solid ${dispatchToast.type === "error" ? "#ef4444" : "var(--admin-accent)"}`,
+            backgroundColor: dispatchToast.type === "error" ? "#fef2f2" : "#ecfdf5",
+            color: dispatchToast.type === "error" ? "#991b1b" : "#065f46",
+            boxShadow: "0 12px 28px rgba(0, 0, 0, 0.14)",
+            fontSize: "13px",
+            fontWeight: 600,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: "12px",
+          }}
+        >
+          <span>{dispatchToast.message}</span>
+          <button
+            type="button"
+            aria-label="Dismiss toast"
+            onClick={() => setDispatchToast(null)}
+            style={{
+              minWidth: "28px",
+              minHeight: "28px",
+              border: "none",
+              background: "transparent",
+              color: "inherit",
+              fontSize: "16px",
+              fontWeight: 700,
+              cursor: "pointer",
+              lineHeight: 1,
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            ×
+          </button>
+        </div>
       )}
     </AdminShell>
   );

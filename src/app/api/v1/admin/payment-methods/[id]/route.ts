@@ -4,6 +4,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
 import { AppError, errorResponse } from "@/lib/errors";
+import { enforceRateLimit } from "@/lib/rate-limit";
 import { updatePaymentMethodSchema } from "@/lib/validation";
 
 const uuidSchema = z.string().uuid("Invalid payment method ID");
@@ -13,6 +14,7 @@ export async function PATCH(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
+    enforceRateLimit(req, "admin-payment-method-update", 60, 60_000);
     await requireAdmin(["OWNER"]);
     const { id } = await context.params;
     const idParsed = uuidSchema.safeParse(id);
@@ -36,7 +38,10 @@ export async function PATCH(
       data: parsed.data,
     });
 
-    return NextResponse.json({ paymentMethod });
+    return NextResponse.json(
+      { paymentMethod },
+      { headers: { "Cache-Control": "no-store" } }
+    );
   } catch (err) {
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2025") {
       return errorResponse(new AppError("NOT_FOUND", "Payment method not found", 404));
@@ -46,10 +51,11 @@ export async function PATCH(
 }
 
 export async function DELETE(
-  _req: NextRequest,
+  req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
   try {
+    enforceRateLimit(req, "admin-payment-method-delete", 60, 60_000);
     await requireAdmin(["OWNER"]);
     const { id } = await context.params;
     const idParsed = uuidSchema.safeParse(id);
@@ -61,7 +67,10 @@ export async function DELETE(
       where: { id: idParsed.data },
     });
 
-    return NextResponse.json({ deleted: true });
+    return NextResponse.json(
+      { deleted: true },
+      { headers: { "Cache-Control": "no-store" } }
+    );
   } catch (err) {
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2025") {
       return errorResponse(new AppError("NOT_FOUND", "Payment method not found", 404));

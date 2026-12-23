@@ -13,6 +13,7 @@ const NAV_ITEMS = [
   { href: "/admin/products", label: "Products & Stock" },
   { href: "/admin/categories", label: "Categories" },
   { href: "/admin/payment-settings", label: "Payment & Messages" },
+  { href: "/admin/activity-logs", label: "User History & Logs" },
 ];
 
 export function AdminShell({

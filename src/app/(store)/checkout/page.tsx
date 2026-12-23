@@ -31,7 +31,7 @@ export default function CheckoutPage() {
   const [region, setRegion] = useState<"YANGON" | "MANDALAY" | "OTHER">("YANGON");
   const [township, setTownship] = useState("");
   const [streetAddress, setStreetAddress] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState<"COD" | "KBZPAY">("COD");
+  const [paymentMethod, setPaymentMethod] = useState<"COD">("COD");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitError, setSubmitError] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -272,11 +272,6 @@ export default function CheckoutPage() {
                   title: "Cash on Delivery (COD)",
                   desc: "Pay cash upon delivery",
                 },
-                {
-                  value: "KBZPAY" as const,
-                  title: "KBZPay (KPay)",
-                  desc: "Pay after stock & delivery confirmation",
-                },
               ].map((option) => {
                 const selected = paymentMethod === option.value;
                 return (
@@ -315,23 +310,6 @@ export default function CheckoutPage() {
               })}
             </div>
           </fieldset>
-
-          {paymentMethod === "KBZPAY" && (
-            <div
-              role="note"
-              style={{
-                backgroundColor: "var(--bg-subtle)",
-                border: "1px solid var(--border-default)",
-                padding: "14px",
-                borderRadius: "var(--radius-sm)",
-                fontSize: "13px",
-                lineHeight: 1.6,
-                color: "var(--text-primary)",
-              }}
-            >
-              ဆိုင်ဘက်မှ Stock နှင့် ပို့ဆောင်ခကို စစ်ဆေးအတည်ပြုပြီးပါက ငွေလွှဲရမည့် KPay နံပါတ်ကို ဤနေရာတွင် ပြသပေးပါမည်။
-            </div>
-          )}
 
           <button
             type="submit"

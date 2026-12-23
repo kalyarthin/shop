@@ -151,9 +151,32 @@ export default function AdminDeliveryPage() {
             color: "var(--admin-text)",
             fontSize: "13px",
             fontWeight: 600,
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            gap: "12px",
           }}
         >
-          {toast}
+          <span>{toast}</span>
+          <button
+            type="button"
+            aria-label="Dismiss notification"
+            onClick={() => setToast("")}
+            style={{
+              minWidth: "28px",
+              minHeight: "28px",
+              borderRadius: "4px",
+              border: "1px solid var(--admin-border)",
+              backgroundColor: "transparent",
+              color: "var(--admin-muted)",
+              fontSize: "13px",
+              fontWeight: 700,
+              cursor: "pointer",
+              flexShrink: 0,
+            }}
+          >
+            ✕
+          </button>
         </div>
       )}
 
@@ -351,31 +374,6 @@ export default function AdminDeliveryPage() {
               <span className="mono" style={{ fontSize: "11px", fontWeight: 700, color: "var(--admin-muted)" }}>
                 NOTIFICATION MESSAGE PREVIEW
               </span>
-              <button
-                type="button"
-                onClick={() => {
-                  if (!editingMessage) {
-                    setCustomMessage(autoDeliveryMessage);
-                    setEditingMessage(true);
-                  } else {
-                    setEditingMessage(false);
-                    setCustomMessage("");
-                  }
-                }}
-                style={{
-                  minHeight: "36px",
-                  padding: "4px 12px",
-                  borderRadius: "4px",
-                  border: "1px solid var(--admin-border)",
-                  backgroundColor: "transparent",
-                  color: "var(--admin-text)",
-                  fontSize: "11px",
-                  fontWeight: 700,
-                  cursor: "pointer",
-                }}
-              >
-                {editingMessage ? "Reset Auto" : "Edit"}
-              </button>
             </div>
             {editingMessage ? (
               <textarea
