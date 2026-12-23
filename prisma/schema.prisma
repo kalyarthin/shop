@@ -210,3 +210,18 @@ model Notification {
   @@index([orderCode, isRead], map: "idx_notifications_order_code_read")
   @@map("notifications")
 }
+
+model ActivityLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String?  @map("user_id")
+  orderCode String?  @map("order_code")
+  action    String
+  details   String
+  ipAddress String?  @map("ip_address")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([createdAt(sort: Desc)], map: "idx_activity_logs_created")
+  @@index([orderCode, createdAt(sort: Desc)], map: "idx_activity_logs_order_created")
+  @@index([action, createdAt(sort: Desc)], map: "idx_activity_logs_action_created")
+  @@map("activity_logs")
+}

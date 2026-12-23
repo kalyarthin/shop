@@ -1,4 +1,7 @@
+import { headers } from "next/headers";
 import { OrderConfirmationLive } from "@/components/OrderConfirmationLive";
+import { getOptionalCustomer } from "@/lib/customer-auth";
+import { logActivity } from "@/lib/activity-log";
 
 export default async function OrderConfirmationPage({
   params,
@@ -10,6 +13,18 @@ export default async function OrderConfirmationPage({
   const { code } = await params;
   const { status = "PENDING", paymentMethod = "COD", phone = "" } = await searchParams;
   const decodedCode = decodeURIComponent(code);
+
+  const [customer, reqHeaders] = await Promise.all([getOptionalCustomer(), headers()]);
+  const forwarded = reqHeaders.get("x-forwarded-for")?.split(",")[0]?.trim();
+  const ipAddress = forwarded || reqHeaders.get("x-real-ip")?.trim() || null;
+
+  await logActivity({
+    userId: customer?.customerId ?? (phone ? `guest:${phone}` : "guest"),
+    orderCode: decodedCode,
+    action: "ORDER_CONFIRMATION_VIEWED",
+    details: `Viewed order confirmation page (initial status: ${status}, method: ${paymentMethod})`,
+    ipAddress,
+  });
 
   const trackParams = new URLSearchParams({ code: decodedCode });
   if (phone) trackParams.set("phone", phone);

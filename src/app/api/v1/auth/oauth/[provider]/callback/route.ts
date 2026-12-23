@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { CUSTOMER_COOKIE_NAME, signCustomerToken } from "@/lib/customer-auth";
+import { logActivity } from "@/lib/activity-log";
+import { getClientIp } from "@/lib/rate-limit";
 import {
   OAUTH_STATE_COOKIE,
   exchangeCodeAndFetchProfile,
@@ -82,6 +84,13 @@ export async function GET(
       customerId: customer.id,
       email: customer.email,
       name: customer.name,
+    });
+
+    await logActivity({
+      userId: customer.id,
+      action: "USER_LOGIN",
+      details: `${customer.name} (${customer.email}) signed in via ${providerUpper}`,
+      ipAddress: getClientIp(req),
     });
 
     const res = NextResponse.redirect(`${baseUrl}/`);

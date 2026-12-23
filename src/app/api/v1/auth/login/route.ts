@@ -4,7 +4,8 @@ import { prisma } from "@/lib/prisma";
 import { AppError, errorResponse } from "@/lib/errors";
 import { customerLoginSchema } from "@/lib/validation";
 import { CUSTOMER_COOKIE_NAME, signCustomerToken } from "@/lib/customer-auth";
-import { enforceRateLimit } from "@/lib/rate-limit";
+import { enforceRateLimit, getClientIp } from "@/lib/rate-limit";
+import { logActivity } from "@/lib/activity-log";
 
 export async function POST(req: NextRequest) {
   try {
@@ -28,6 +29,13 @@ export async function POST(req: NextRequest) {
       customerId: customer.id,
       email: customer.email,
       name: customer.name,
+    });
+
+    await logActivity({
+      userId: customer.id,
+      action: "USER_LOGIN",
+      details: `${customer.name} (${customer.email}) signed in`,
+      ipAddress: getClientIp(req),
     });
 
     const res = NextResponse.json({

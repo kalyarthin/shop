@@ -8,6 +8,7 @@ export interface ClientPaymentAccount {
   accountName: string;
   phoneNumber: string;
   qrImageUrl: string | null;
+  qrType?: "DEMO" | "CUSTOM" | string;
   note: string | null;
 }
 
@@ -77,7 +78,7 @@ export function PaymentAccountCards({ accounts, compact = false }: Props) {
             </p>
           </div>
 
-          {pm.qrImageUrl && (
+          {pm.qrImageUrl ? (
             /* eslint-disable-next-line @next/next/no-img-element */
             <img
               src={pm.qrImageUrl}
@@ -91,6 +92,39 @@ export function PaymentAccountCards({ accounts, compact = false }: Props) {
                 backgroundColor: "var(--bg-subtle)",
               }}
             />
+          ) : (
+            <div
+              className="qr-mock"
+              style={{
+                width: compact ? "116px" : "164px",
+                padding: compact ? "8px" : "10px",
+                border: "1px solid #ddd",
+                borderRadius: "10px",
+                textAlign: "center",
+                background: "#fff",
+              }}
+            >
+              <svg
+                viewBox="0 0 21 21"
+                width={compact ? "96" : "140"}
+                height={compact ? "96" : "140"}
+                shapeRendering="crispEdges"
+                role="img"
+                aria-label="Demo QR placeholder"
+              >
+                <rect width="21" height="21" fill="#ffffff" />
+                <path fill="#111111" d="M0 0h7v7H0zm1 1v5h5V1zm1 1h3v3H2z" />
+                <path fill="#111111" d="M14 0h7v7h-7zm1 1v5h5V1zm1 1h3v3h-3z" />
+                <path fill="#111111" d="M0 14h7v7H0zm1 1v5h5v-5zm1 1h3v3H2z" />
+                <path
+                  fill="#111111"
+                  d="M9 1h1v2H9zm2 2h2v1h-2zM8 5h3v1H8zm4 3h2v2h-2zM1 9h2v1H1zm4 0h3v2H5zm5 0h1v3h-1zm4 0h2v1h-2zm4 0h3v2h-3zM9 13h4v1H9zm6 0h2v2h-2zm3 1h3v1h-3zM8 16h2v3H8zm3-1h2v2h-2zm4 3h3v3h-3zm-5 2h3v1h-3z"
+                />
+              </svg>
+              <p style={{ margin: "6px 0 0", fontSize: compact ? "10px" : "11px", color: "#666" }}>
+                DEMO QR (NO PAYMENT)
+              </p>
+            </div>
           )}
 
           {pm.note && (

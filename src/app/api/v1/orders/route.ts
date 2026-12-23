@@ -3,7 +3,9 @@ import { AppError, errorResponse } from "@/lib/errors";
 import { createOrderSchema } from "@/lib/validation";
 import { createOrderWithStockReservation } from "@/lib/orders";
 import { getOptionalCustomer } from "@/lib/customer-auth";
-import { enforceRateLimit } from "@/lib/rate-limit";
+import { enforceRateLimit, getClientIp } from "@/lib/rate-limit";
+import { logActivity } from "@/lib/activity-log";
+import { formatMmk } from "@/lib/format";
 
 export async function POST(req: NextRequest) {
   try {
@@ -35,6 +37,16 @@ export async function POST(req: NextRequest) {
       customerId: customer?.customerId,
       idempotencyKey,
     });
+
+    if (!idempotentReplay) {
+      await logActivity({
+        userId: customer?.customerId ?? `guest:${parsed.data.customerPhone}`,
+        orderCode: order.orderCode,
+        action: "ORDER_PLACED",
+        details: `${parsed.data.customerName} placed ${order.paymentMethod} order (${formatMmk(order.totalMmk)})`,
+        ipAddress: getClientIp(req),
+      });
+    }
 
     return NextResponse.json(
       {

@@ -6,6 +6,7 @@ import { canTransitionOrderStatus } from "@/lib/order-rules";
 import {
   createOrderSchema,
   createPaymentMethodSchema,
+  sendPaymentOptionsSchema,
   submitManualPaymentSchema,
   updateOrderStatusSchema,
   updatePaymentMethodSchema,
@@ -219,5 +220,79 @@ describe("Anti-Duplicate Slip Hash & File Upload Security", () => {
       status: 409,
       message: DUPLICATE_PAYMENT_ERROR_MESSAGE,
     });
+  });
+});
+
+describe("Send Payment Options to Client Validation & Endpoint", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("validates sendPaymentOptionsSchema for CB_PAY + DEMO QR payload", () => {
+    const valid = sendPaymentOptionsSchema.safeParse({
+      orderId: "11111111-1111-1111-1111-111111111111",
+      method: "CB_PAY",
+      accountName: "Kalyar Studio Official",
+      accountNumber: "09234567886",
+      note: "Please fill code number",
+      qrType: "DEMO",
+    });
+    expect(valid.success).toBe(true);
+    if (valid.success) {
+      expect(valid.data.accountNumber).toBe("09234567886");
+      expect(valid.data.qrType).toBe("DEMO");
+    }
+
+    const invalid = sendPaymentOptionsSchema.safeParse({
+      method: "",
+      accountName: "A",
+      accountNumber: "123",
+      qrType: "INVALID",
+    });
+    expect(invalid.success).toBe(false);
+  });
+
+  it("returns 400 JSON error on invalid order ID or mismatched orderId in body", async () => {
+    mocks.requireAdmin.mockResolvedValue({ adminId: "admin-1", role: "OWNER" });
+    const { POST } = await import(
+      "@/app/api/v1/admin/orders/[id]/payment-options/send/route"
+    );
+
+    const badIdReq = new NextRequest(
+      "http://localhost:3001/api/v1/admin/orders/not-a-uuid/payment-options/send",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          method: "CB_PAY",
+          accountName: "Kalyar Studio Official",
+          accountNumber: "09234567886",
+          qrType: "DEMO",
+        }),
+      }
+    );
+    const badIdRes = await POST(badIdReq, { params: Promise.resolve({ id: "not-a-uuid" }) });
+    expect(badIdRes.status).toBe(400);
+    const badIdJson = await badIdRes.json();
+    expect(badIdJson.error.code).toBe("VALIDATION_ERROR");
+
+    const mismatchReq = new NextRequest(
+      "http://localhost:3001/api/v1/admin/orders/11111111-1111-1111-1111-111111111111/payment-options/send",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          orderId: "22222222-2222-2222-2222-222222222222",
+          method: "CB_PAY",
+          accountName: "Kalyar Studio Official",
+          accountNumber: "09234567886",
+          qrType: "DEMO",
+        }),
+      }
+    );
+    const mismatchRes = await POST(mismatchReq, {
+      params: Promise.resolve({ id: "11111111-1111-1111-1111-111111111111" }),
+    });
+    expect(mismatchRes.status).toBe(400);
+    const mismatchJson = await mismatchRes.json();
+    expect(mismatchJson.error.message).toContain("does not match");
   });
 });

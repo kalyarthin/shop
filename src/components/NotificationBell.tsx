@@ -35,7 +35,9 @@ export function NotificationBell() {
   const [open, setOpen] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const [dismissedKeys, setDismissedKeys] = useState<string[]>([]);
+  const [toastNotif, setToastNotif] = useState<CustomerNotificationItem | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const seenNotiKeysRef = useRef<Set<string> | null>(null);
 
   const dismissedStorageKey = customer ? `kalyar_noti_dismissed_${customer.id}` : "";
 
@@ -56,6 +58,7 @@ export function NotificationBell() {
   const fetchNotifications = useCallback(async () => {
     if (!customer) {
       setItems([]);
+      seenNotiKeysRef.current = null;
       return;
     }
     try {
@@ -63,12 +66,29 @@ export function NotificationBell() {
       if (!res.ok) return;
       const data = await res.json();
       if (Array.isArray(data.items)) {
-        setItems(data.items);
+        const nextItems = data.items as CustomerNotificationItem[];
+        const nextKeys = new Set(nextItems.map(getNotiKey));
+        if (seenNotiKeysRef.current !== null) {
+          const newlyArrived = nextItems.find(
+            (item) => !item.isRead && !seenNotiKeysRef.current?.has(getNotiKey(item))
+          );
+          if (newlyArrived) {
+            setToastNotif(newlyArrived);
+          }
+        }
+        seenNotiKeysRef.current = nextKeys;
+        setItems(nextItems);
       }
     } catch {
       // Ignore transient network errors
     }
   }, [customer]);
+
+  useEffect(() => {
+    if (!toastNotif) return;
+    const t = setTimeout(() => setToastNotif(null), 8_000);
+    return () => clearTimeout(t);
+  }, [toastNotif]);
 
   useEffect(() => {
     fetchNotifications();
@@ -368,19 +388,19 @@ export function NotificationBell() {
                       </button>
                     </div>
 
-                    {item.status === "CONFIRMED" &&
-                      item.paymentAccounts &&
-                      item.paymentAccounts.length > 0 && (
+                    {item.paymentAccounts && item.paymentAccounts.length > 0 && (
                         <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
                           <PaymentAccountCards accounts={item.paymentAccounts} compact />
-                          <Link
-                            href={`/orders/track?code=${encodeURIComponent(item.orderCode)}&phone=${encodeURIComponent(item.customerPhone)}#payment-form`}
-                            onClick={() => setOpen(false)}
-                            className="btn btn-primary"
-                            style={{ minHeight: "34px", fontSize: "12px", width: "100%" }}
-                          >
-                            Pay &amp; Upload Screenshot
-                          </Link>
+                          {(item.status === "CONFIRMED" || item.status === "REJECTED") && (
+                            <Link
+                              href={`/orders/track?code=${encodeURIComponent(item.orderCode)}&phone=${encodeURIComponent(item.customerPhone)}#payment-form`}
+                              onClick={() => setOpen(false)}
+                              className="btn btn-primary"
+                              style={{ minHeight: "34px", fontSize: "12px", width: "100%" }}
+                            >
+                              Pay &amp; Upload Screenshot
+                            </Link>
+                          )}
                         </div>
                       )}
                   </li>
@@ -406,6 +426,65 @@ export function NotificationBell() {
               )}
             </>
           )}
+        </div>
+      )}
+
+      {toastNotif && (
+        <div
+          role="status"
+          aria-live="polite"
+          style={{
+            position: "fixed",
+            bottom: "20px",
+            right: "20px",
+            zIndex: 80,
+            width: "min(360px, calc(100vw - 32px))",
+            backgroundColor: "var(--bg-surface)",
+            border: "1.5px solid var(--text-primary)",
+            borderRadius: "var(--radius-md)",
+            boxShadow: "0 14px 32px rgba(0, 0, 0, 0.16)",
+            padding: "14px",
+            display: "flex",
+            flexDirection: "column",
+            gap: "8px",
+          }}
+        >
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
+            <span className="badge badge-success" style={{ fontSize: "10px" }}>
+              {toastNotif.title || `Order Update (${toastNotif.orderCode})`}
+            </span>
+            <button
+              type="button"
+              aria-label="Close notification toast"
+              onClick={() => setToastNotif(null)}
+              style={{
+                minWidth: "28px",
+                minHeight: "28px",
+                border: "none",
+                background: "transparent",
+                color: "var(--text-secondary)",
+                fontSize: "16px",
+                cursor: "pointer",
+                lineHeight: 1,
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              ×
+            </button>
+          </div>
+          <p style={{ fontSize: "12px", color: "var(--text-secondary)", lineHeight: 1.45 }}>
+            {toastNotif.paymentReceivedMessage || toastNotif.confirmationMessage}
+          </p>
+          <Link
+            href={`/orders/track?code=${encodeURIComponent(toastNotif.orderCode)}&phone=${encodeURIComponent(toastNotif.customerPhone)}#payment-form`}
+            onClick={() => setToastNotif(null)}
+            className="btn btn-primary"
+            style={{ minHeight: "34px", fontSize: "12px", width: "100%" }}
+          >
+            View Payment Details
+          </Link>
         </div>
       )}
     </div>
